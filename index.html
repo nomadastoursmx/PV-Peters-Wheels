@@ -149,6 +149,10 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
     <div id="login-step-user">
       <div style="font-size:13px;color:var(--text2);margin-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Selecciona tu usuario</div>
       <div id="login-user-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;max-height:260px;overflow-y:auto"></div>
+      <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:14px;display:flex;flex-direction:column;gap:8px">
+        <button id="login-cloud-toggle" class="btn btn-secondary" style="width:100%;justify-content:center;border-color:var(--blue);color:var(--blue)" onclick="cloudShowLoginStep()">☁️ Iniciar sesión en la nube (Supabase)</button>
+        <button id="login-cloud-offline" class="btn btn-secondary" style="width:100%;justify-content:center;display:none" onclick="cloudContinueOffline()"></button>
+      </div>
     </div>
 
     <!-- Step 2: enter PIN -->
@@ -164,6 +168,18 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px" id="pin-pad"></div>
       <button onclick="loginGoBack()" style="background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;margin-top:4px">← Cambiar usuario</button>
+    </div>
+
+    <!-- Step 3: cloud email/password -->
+    <div id="login-step-cloud" style="display:none;text-align:left">
+      <div style="font-size:15px;color:var(--accent);font-weight:700;text-align:center;margin-bottom:14px">☁️ Iniciar sesión en la nube</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><label style="display:block;margin-bottom:4px">Correo</label><input type="email" id="cloud-login-email" placeholder="correo@empresa.com" autocomplete="username" style="width:100%;text-transform:none"></div>
+        <div><label style="display:block;margin-bottom:4px">Contraseña</label><input type="password" id="cloud-login-password" placeholder="••••••••" autocomplete="current-password" style="width:100%"></div>
+      </div>
+      <div id="cloud-login-msg" style="font-size:12px;color:var(--red);min-height:18px;margin:8px 0"></div>
+      <button id="cloud-login-submit" class="btn btn-primary" style="width:100%;justify-content:center" onclick="cloudLoginFromOverlay()">Entrar a la nube</button>
+      <button onclick="cloudBackToLocal()" style="background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;margin-top:10px">← Volver al acceso local</button>
     </div>
 
     <div id="login-error" style="font-size:12px;color:var(--red);min-height:18px;margin-top:8px"></div>
@@ -233,6 +249,7 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
     <div class="topbar-title" id="topbarTitle">DASHBOARD</div>
     <div class="topbar-right">
       <div class="date-badge" id="dateBadge"></div>
+      <button id="cloudStatusBadge" onclick="cloudTopAction()" title="Estado de sincronización con la nube" style="background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--text2);cursor:pointer;font-family:'Barlow',sans-serif">☁️ Local</button>
       <button id="theme-toggle-btn" onclick="toggleTheme()" class="btn btn-secondary btn-sm" style="border-color:var(--border)" title="Cambiar tema">☀️ Tema claro</button>
       <div id="topbar-user-badge" style="background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px">
         <span id="topbar-user-icon">👤</span><span id="topbar-user-name">—</span>
@@ -837,6 +854,35 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
       </div>
 
       <div id="cfg-datos" style="display:none">
+
+        <!-- ── NUBE / SUPABASE ── -->
+        <div class="card" id="cloud-card" style="border-color:var(--blue)">
+          <div class="card-title">☁️ Nube y sincronización <span class="badge" id="cloud-card-state" style="background:var(--surface3);color:var(--text2);font-size:10px">LOCAL</span></div>
+          <div id="cloud-config-note" style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px">
+            La aplicación sigue funcionando sin internet. Al iniciar sesión, los movimientos y documentos se sincronizan de forma incremental e idempotente con Supabase.
+          </div>
+          <div id="cloud-login-box">
+            <div class="form-row">
+              <div class="form-group w2"><label>Correo de usuario en la nube</label><input type="email" id="cloud-email" placeholder="correo@empresa.com" autocomplete="username" style="text-transform:none"></div>
+              <div class="form-group w2"><label>Contraseña</label><input type="password" id="cloud-password" placeholder="••••••••" autocomplete="current-password"></div>
+              <div class="form-group" style="justify-content:flex-end"><button class="btn btn-primary" onclick="cloudSignInFromConfig()" id="cloud-btn-signin">☁️ Iniciar sesión</button></div>
+            </div>
+          </div>
+          <div id="cloud-session-box" style="display:none">
+            <div id="cloud-user-info" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:12px"></div>
+            <div class="btn-group" style="margin-bottom:10px">
+              <button class="btn btn-primary" id="cloud-btn-sync" onclick="cloudSyncManual()">🔄 Sincronizar ahora</button>
+              <button class="btn btn-secondary" id="cloud-btn-seed" onclick="cloudSeedFromLocal()" style="border-color:var(--accent);color:var(--accent);display:none">🌱 Sembrar nube desde esta matriz</button>
+              <button class="btn btn-secondary" id="cloud-btn-bootstrap" onclick="cloudBootstrapThisDevice()" style="border-color:var(--blue);color:var(--blue);display:none">⬇️ Descargar estado de la nube</button>
+              <button class="btn btn-danger" onclick="cloudSignOut()">Salir de la nube</button>
+            </div>
+          </div>
+          <div id="cloud-sync-log" style="font-size:12px;color:var(--text2);line-height:1.6;white-space:pre-line"></div>
+          <div id="cloud-sync-error" style="font-size:12px;color:var(--red);line-height:1.5;margin-top:6px"></div>
+          <div style="font-size:11px;color:var(--text3);line-height:1.6;margin-top:10px">
+            <strong>Primera vez:</strong> un administrador entra aquí y pulsa «Sembrar nube desde esta matriz» (publica catálogo, kardex y saldos iniciales). En cada tienda nueva: iniciar sesión con un usuario de esa sucursal; el dispositivo descargará el estado central. <strong>No uses «Sembrar nube» en una tienda</strong> ni en dos matrices a la vez.
+          </div>
+        </div>
 
         <!-- ── MODO SUCURSAL: exportar para enviar a Matriz ── -->
         <div class="card" style="border-color:var(--accent)">
@@ -1506,6 +1552,8 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
 </div>
 
 <script src="pw-engine.js"></script>
+<script src="pw-config.js"></script>
+<script src="pw-cloud.js"></script>
 <script>
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -1570,6 +1618,12 @@ let movSelectedProduct = null;
 let pvProductRows = [];
 let pvRowId = 0;
 let dashCharts = {};
+// Estado de la nube (Supabase). La app local funciona aunque esto quede vacío.
+let PW_CLOUD_CLIENT = null;
+let PW_SYNC = null;
+let _cloudSyncBusy = false;
+let _cloudAutoTimer = null;
+let _cloudLastUi = { estado: 'local', texto: '☁️ Local', detalle: '' };
 
 // ══════════════════════════════════════════════════════════════
 // FECHAS LOCALES / UTILIDADES DE SEGURIDAD
@@ -4809,6 +4863,7 @@ function buildLoginUserList() {
       </div>
     </button>
   `).join('');
+  if (typeof cloudUpdateLoginEntry === 'function') cloudUpdateLoginEntry();
 }
 
 function selectLoginUser(userId) {
@@ -4885,6 +4940,7 @@ function checkPin() {
       if (gastoSuc) gastoSuc.value = usuarioActivo.sucursal;
     }
     startAutoRefresh();
+    if (typeof cloudEnsureAutoTimer === 'function') { cloudEnsureAutoTimer(); cloudRefreshUI(); }
   } else {
     const errEl = document.getElementById('login-error');
     if (errEl) errEl.textContent = 'PIN incorrecto. Intenta de nuevo.';
@@ -4942,6 +4998,8 @@ function getCurrentUserName() {
 function logout() {
   if (!confirm('¿Cerrar sesión?')) return;
   if (_autoRefreshInterval) { clearInterval(_autoRefreshInterval); _autoRefreshInterval = null; }
+  if (_cloudAutoTimer) { clearInterval(_cloudAutoTimer); _cloudAutoTimer = null; }
+  const eraNube = !!usuarioActivo?.cloud;
   usuarioActivo = null; loginSelectedUser = null;
   pinInput = ''; updatePinDots();
   document.getElementById('login-error').textContent = '';
@@ -4950,6 +5008,7 @@ function logout() {
   document.getElementById('login-step-user').style.display = '';
   buildLoginUserList();
   document.getElementById('login-overlay').style.display = 'flex';
+  if (eraNube) { try { cloudClient()?.signOut(); } catch (e) {} setTimeout(cloudRefreshUI, 200); }
 }
 
 // Keyboard support for PIN
@@ -7073,6 +7132,7 @@ function startAutoRefresh() {
     badge.textContent=now.toLocaleDateString('es-MX',{weekday:'short',year:'numeric',month:'short',day:'numeric'})+' · '+horaLocal(now);
     }
   }, 60000);
+  if (typeof cloudEnsureAutoTimer === 'function') cloudEnsureAutoTimer();
 }
 
 document.addEventListener('visibilitychange',()=>{
@@ -7086,6 +7146,298 @@ window.addEventListener('focus',()=>{
   const overlay=document.getElementById('login-overlay');
   if(!overlay||overlay.style.display==='none') refreshActiveSection();
 });
+
+// ══════════════════════════════════════════════════════════════
+// NUBE / SUPABASE — autenticación y sincronización offline-first
+// ══════════════════════════════════════════════════════════════
+function cloudConfig(){ return window.PW_CONFIG || {}; }
+function cloudConfigured(){ return !!(cloudConfig().supabaseUrl && cloudConfig().supabaseKey && window.PWCloud); }
+function cloudClient(){
+  if(!cloudConfigured()) throw new Error('Supabase no está configurado (falta pw-config.js).');
+  if(!PW_CLOUD_CLIENT){
+    const fetchImpl = window.fetch ? window.fetch.bind(window) : null;
+    PW_CLOUD_CLIENT = PWCloud.createClient({
+      url: cloudConfig().supabaseUrl, key: cloudConfig().supabaseKey,
+      storage: window.localStorage, fetchImpl: fetchImpl,
+    });
+  }
+  return PW_CLOUD_CLIENT;
+}
+function cloudCachedProfile(){ try { return cloudClient().getCachedProfile(); } catch(e){ return null; } }
+function cloudEnsureManager(){
+  if(!PW_SYNC){
+    PW_SYNC = PWCloud.createSyncManager({
+      client: cloudClient(), getDB: () => DB, save: saveToStorage, engine: PWEngine,
+      onProgress: (msg) => { _cloudLastUi.detalle = msg; const lg=document.getElementById('cloud-sync-log'); if(lg) lg.textContent='⏳ '+msg; },
+    });
+  }
+  return PW_SYNC;
+}
+function cloudFriendlyError(e){
+  if(!e) return 'Error desconocido';
+  if(e.code==='network_error' || e.status===0) return 'Sin conexión con Supabase. Los datos quedan guardados localmente y se enviarán al recuperar internet.';
+  if(e.status===401) return 'La sesión de nube expiró o la contraseña es incorrecta. Vuelve a iniciar sesión.';
+  if(e.status===403) return 'Permiso denegado: '+e.message;
+  if(e.code==='profile_missing_or_inactive') return 'Tu perfil de nube no existe o está inactivo. Pide al administrador que lo configure.';
+  return e.message || String(e);
+}
+function cloudUpdateLoginEntry(){
+  const toggle=document.getElementById('login-cloud-toggle');
+  const off=document.getElementById('login-cloud-offline');
+  if(!toggle) return;
+  toggle.style.display=cloudConfigured()?'':'none';
+  let prof=null, signed=false;
+  try { prof=cloudCachedProfile(); signed=!!(prof && cloudClient().isSignedIn()); } catch(e){}
+  if(off){
+    if(signed && prof){ off.style.display=''; off.textContent='☁️ Entrar sin conexión como '+(prof.full_name||prof.email||'usuario')+(prof.branch_id?' · '+getSucNombre(prof.branch_id):''); }
+    else off.style.display='none';
+  }
+  cloudRefreshUI();
+}
+function cloudShowLoginStep(){
+  ['login-step-user','login-step-pin'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
+  const step=document.getElementById('login-step-cloud'); if(step) step.style.display='';
+  document.getElementById('cloud-login-msg').textContent='';
+  setTimeout(()=>document.getElementById('cloud-login-email')?.focus(),50);
+}
+function cloudBackToLocal(){
+  const c=document.getElementById('login-step-cloud'); if(c) c.style.display='none';
+  const u=document.getElementById('login-step-user'); if(u) u.style.display='';
+  cloudUpdateLoginEntry();
+}
+function cloudSetLoginMsg(msg,color){ const el=document.getElementById('cloud-login-msg'); if(el){ el.style.color=color||'var(--red)'; el.textContent=msg||''; } }
+async function cloudLoginFromOverlay(){
+  const email=document.getElementById('cloud-login-email')?.value.trim()||'';
+  const pass=document.getElementById('cloud-login-password')?.value||'';
+  if(!email||!pass){ cloudSetLoginMsg('Escribe tu correo y contraseña.'); return; }
+  const btn=document.getElementById('cloud-login-submit'); if(btn) btn.disabled=true;
+  cloudSetLoginMsg('Conectando con Supabase…','var(--text2)');
+  try{
+    const out=await cloudClient().signIn(email,pass);
+    cloudSetLoginMsg('');
+    document.getElementById('cloud-login-password').value='';
+    await cloudStartWithProfile(out.profile,{offline:false});
+  }catch(e){
+    cloudSetLoginMsg(cloudFriendlyError(e));
+  }finally{ if(btn) btn.disabled=false; }
+}
+async function cloudContinueOffline(){
+  let prof=null; try{ prof=cloudCachedProfile(); }catch(e){}
+  if(!prof){ cloudSetLoginMsg('No hay sesión de nube guardada en este dispositivo.'); return; }
+  await cloudStartWithProfile(prof,{offline:true});
+}
+async function cloudStartWithProfile(profile,opts){
+  opts=opts||{};
+  usuarioActivo={ id:'cloud-'+profile.id, nombre:profile.full_name||profile.email||'Usuario nube', rol:profile.role==='admin'?'admin':'usuario', sucursal:profile.branch_id||'', cloud:true };
+  document.getElementById('login-overlay').style.display='none';
+  init(); addProductRow(); addPaymentRow(); applyRoleUI();
+  // Asegurar que la sucursal del perfil exista localmente antes de seleccionarla.
+  if(profile.branch_id && !DB.sucursales.some(s=>s.id===profile.branch_id)) DB.sucursales.push({id:profile.branch_id,nombre:profile.branch_id});
+  if(profile.branch_id){
+    const invSel=document.getElementById('inv-suc-selector'); if(invSel) invSel.value=profile.branch_id;
+    const gastoSel=document.getElementById('gasto-sucursal'); if(gastoSel) gastoSel.value=profile.branch_id;
+    const b=DB.sucursales.find(s=>s.id===profile.branch_id); if(b) document.getElementById('sucursalBadge').textContent=b.nombre.toUpperCase();
+  }
+  startAutoRefresh(); cloudEnsureManager(); cloudRefreshUI();
+  await cloudAfterLogin(profile,opts.offline);
+}
+function cloudHasLocalOperationalData(){
+  return (DB.inventario||[]).length + (DB.rines||[]).length + (DB.ventas||[]).length + (DB.gastos||[]).length + (DB.apartados||[]).length > 0;
+}
+async function cloudAfterLogin(profile,offline){
+  cloudRefreshUI();
+  if(offline){ _cloudLastUi.error=''; _cloudLastUi.detalle='Modo sin conexión: trabajando con la copia local. Se sincronizará al recuperar internet.'; cloudRefreshUI(); return; }
+  if(profile.role!=='admin'){
+    const st=DB._sync||{};
+    if(!st.bootstrappedAt && !st.lastSyncAt){
+      const tieneDatos=cloudHasLocalOperationalData();
+      const ok=!tieneDatos || confirm('Este dispositivo ya tiene datos locales y se va a vincular con la nube por primera vez.\n\nSe REEMPLAZARÁN el inventario, las ventas, gastos, apartados, cortes y eventos locales por el estado central de tu sucursal. Si tienes movimientos locales sin enviar a la matriz, cancela, respáldalos/envíalos primero.\n\n¿Descargar el estado central y continuar?');
+      if(!ok){ _cloudLastUi.error='Vinculación cancelada. Sigues trabajando en modo local; vuelve a iniciar sesión cuando quieras descargar el estado central.'; cloudRefreshUI(); return; }
+      try{
+        _cloudSyncBusy=true; _cloudLastUi.detalle='Descargando estado central de tu sucursal…'; cloudRefreshUI();
+        const res=await cloudEnsureManager().bootstrapFromCloud();
+        cloudAfterDataReplaced();
+        alert('✅ Dispositivo vinculado a la nube.\nInventario descargado: '+(res.products||0)+' producto(s). Ya puedes trabajar; lo que registres se sincronizará automáticamente.');
+      }catch(e){ const msg=cloudFriendlyError(e); if(DB._sync) DB._sync.lastError=msg; _cloudLastUi.error=msg; cloudRefreshUI(); alert('No se pudo descargar el estado central: '+msg); return; }
+      finally{ _cloudSyncBusy=false; cloudRefreshUI(); }
+    }
+    await cloudSyncNow({silent:true});
+  } else {
+    if(DB._sync && (DB._sync.seededToCloud || DB._sync.bootstrappedAt)) await cloudSyncNow({silent:true});
+    else { _cloudLastUi.detalle='Sesión de administrador iniciada. Si esta es la matriz, ve a Configuración → Datos → Nube y pulsa «Sembrar nube desde esta matriz».'; cloudRefreshUI(); }
+  }
+}
+function cloudAfterDataReplaced(){
+  try{ loadFromStorage(); }catch(e){}
+  if(usuarioActivo?.sucursal && !DB.sucursales.some(s=>s.id===usuarioActivo.sucursal)) DB.sucursales.push({id:usuarioActivo.sucursal,nombre:usuarioActivo.sucursal});
+  renderAll(); refreshSelectsGlobal(); applyRoleUI();
+  try{ refreshActiveSection(); renderDashboard(); }catch(e){ console.warn(e); }
+  cloudRefreshUI();
+}
+function cloudSummaryText(res){
+  if(!res) return '';
+  return `Subidos: ${res.eventsPushed||0} movimiento(s), ${res.docsPushed||0} documento(s)${res.tombstones?' + '+res.tombstones+' baja(s)':''}. Recibidos: ${res.eventsPulled||0} evento(s) (${res.eventsApplied||0} aplicados), ${res.docsPulled||0} documento(s) (${res.docsApplied||0} aplicados, ${res.docsDeleted||0} eliminados).` + (res.seededBalances?' Saldos iniciales fijados.':'');
+}
+function cloudRefreshUI(){
+  const badge=document.getElementById('cloudStatusBadge');
+  let prof=null, configured=cloudConfigured(), signed=false;
+  if(configured){ try{ prof=cloudCachedProfile(); signed=!!(prof && cloudClient().isSignedIn()); }catch(e){} }
+  const st=DB && DB._sync ? DB._sync : {};
+  let label='☁️ Local', color='var(--text2)', title='Modo local';
+  if(!configured){ label='☁️ Sin configurar'; }
+  else if(!signed || !prof){ label='☁️ Local'; title='Sin sesión de nube. Inicia sesión para sincronizar.'; }
+  else if(_cloudSyncBusy){ label='☁️ Sincronizando…'; color='var(--accent)'; title='Sincronizando con Supabase'; }
+  else if(st.lastError){ label='☁️ Error de sync'; color='var(--red)'; title=st.lastError; }
+  else if(prof.role==='admin' && !st.seededToCloud && !st.bootstrappedAt){ label='☁️ Configurar nube'; color='var(--accent)'; title='Pulsa «Sembrar nube desde esta matriz» en Configuración → Datos.'; }
+  else if(typeof navigator!=='undefined' && navigator.onLine===false){ label='☁️ Sin internet'; color='var(--accent)'; title='Trabajando offline; se sincronizará al recuperar conexión.'; }
+  else if(st.lastSyncAt){ label='☁️ Al día'; color='var(--green)'; title='Última sincronización: '+new Date(st.lastSyncAt).toLocaleString('es-MX'); }
+  else { label='☁️ Pendiente'; color='var(--accent)'; title='Sesión iniciada; falta sincronizar.'; }
+  if(badge){ badge.textContent=label; badge.style.color=color; badge.title=title; }
+
+  const loginBox=document.getElementById('cloud-login-box');
+  const sessionBox=document.getElementById('cloud-session-box');
+  if(loginBox) loginBox.style.display=signed?'none':'';
+  if(sessionBox) sessionBox.style.display=signed?'':'none';
+  const stateEl=document.getElementById('cloud-card-state');
+  if(stateEl){ stateEl.textContent=label.replace('☁️ ','').toUpperCase(); stateEl.style.color=color; }
+  if(signed && prof){
+    const info=document.getElementById('cloud-user-info');
+    if(info){
+      const pend=(DB.eventos||[]).filter(e=>!e._syncAt).length;
+      const last=st.lastSyncAt?new Date(st.lastSyncAt).toLocaleString('es-MX'):'nunca';
+      info.innerHTML=`<strong style="color:var(--accent)">${esc(prof.full_name||prof.email)}</strong> · ${esc(prof.email||'')}<br>`+
+        `Rol: <strong>${prof.role==='admin'?'Administrador / matriz':'Usuario de sucursal'}</strong>${prof.branch_id?' · Sucursal: <strong>'+esc(getSucNombre(prof.branch_id))+'</strong>':''}<br>`+
+        `<span style="color:var(--text3);font-size:11px">Última sincronización: ${esc(last)} · Movimientos locales pendientes: ${pend}</span>`;
+    }
+  }
+  const btnSeed=document.getElementById('cloud-btn-seed');
+  const btnBoot=document.getElementById('cloud-btn-bootstrap');
+  if(btnSeed) btnSeed.style.display=(signed && prof?.role==='admin')?'':'none';
+  if(btnBoot) btnBoot.style.display=(signed && prof?.role==='admin')?'':'none';
+  const errEl=document.getElementById('cloud-sync-error');
+  if(errEl) errEl.textContent=st.lastError || _cloudLastUi.error || '';
+  const logEl=document.getElementById('cloud-sync-log');
+  if(logEl && !_cloudSyncBusy){
+    if(st.lastSummary && st.lastSyncAt) logEl.textContent='Última sincronización: '+new Date(st.lastSyncAt).toLocaleString('es-MX')+'\n'+cloudSummaryText(st.lastSummary);
+    else if(_cloudLastUi.detalle) logEl.textContent=_cloudLastUi.detalle;
+    else logEl.textContent='';
+  }
+}
+async function cloudSignInFromConfig(){
+  const email=document.getElementById('cloud-email')?.value.trim()||'';
+  const pass=document.getElementById('cloud-password')?.value||'';
+  if(!email||!pass){ alert('Escribe el correo y la contraseña de tu usuario en la nube.'); return; }
+  const btn=document.getElementById('cloud-btn-signin'); if(btn){ btn.disabled=true; btn.textContent='Conectando…'; }
+  try{
+    const out=await cloudClient().signIn(email,pass);
+    document.getElementById('cloud-password').value='';
+    PW_SYNC=null; _cloudLastUi.error=''; _cloudLastUi.detalle='';
+    cloudEnsureManager(); cloudRefreshUI();
+    if(out.profile.role==='admin' && !(DB._sync && (DB._sync.seededToCloud||DB._sync.bootstrappedAt))){
+      alert('✅ Sesión de nube iniciada como administrador.\n\nSi esta es la matriz, pulsa «Sembrar nube desde esta matriz» para publicar catálogo, documentos, kardex y saldos iniciales. En sucursales no debes sembrar.');
+    } else {
+      await cloudAfterLogin(out.profile,false);
+    }
+  }catch(e){ alert('No se pudo iniciar sesión: '+cloudFriendlyError(e)); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='☁️ Iniciar sesión'; } cloudRefreshUI(); }
+}
+async function cloudSignOut(){
+  if(!confirm('¿Cerrar la sesión de nube en este dispositivo?\n\nLos datos locales permanecen. Los cambios pendientes no se enviarán hasta volver a iniciar sesión.')) return;
+  try{ await cloudClient().signOut(); }catch(e){}
+  PW_SYNC=null; _cloudLastUi.error=''; _cloudLastUi.detalle='Sesión de nube cerrada.';
+  if(_cloudAutoTimer){ clearInterval(_cloudAutoTimer); _cloudAutoTimer=null; }
+  cloudRefreshUI(); cloudUpdateLoginEntry();
+  alert('Sesión de nube cerrada.');
+}
+async function cloudSyncNow(opts){
+  opts=opts||{};
+  if(!cloudConfigured()){ if(opts.manual) alert('Supabase no está configurado.'); return null; }
+  if(!cloudClient().isSignedIn()){ if(opts.manual) alert('Primero inicia sesión en la nube.'); return null; }
+  if(_cloudSyncBusy){ if(opts.manual) alert('Ya hay una sincronización en curso.'); return null; }
+  const prof=cloudCachedProfile();
+  if(prof?.role==='admin' && !(opts.managerOpts && opts.managerOpts.seedBalances) && !(DB._sync && (DB._sync.seededToCloud||DB._sync.bootstrappedAt))){
+    if(opts.manual) alert('La nube todavía no está sembrada desde la matriz.\n\nPulsa primero «Sembrar nube desde esta matriz».');
+    return null;
+  }
+  _cloudSyncBusy=true; _cloudLastUi.error=''; cloudRefreshUI();
+  try{
+    const res=await cloudEnsureManager().sync(opts.managerOpts||{});
+    if(DB._sync){ DB._sync.lastError=null; saveToStorage(); }
+    if(typeof opts.after==='function') opts.after(res);
+    _cloudLastUi.error='';
+    cloudRefreshUI();
+    try{ refreshActiveSection(); }catch(e){}
+    cloudRefreshUI();
+    if(opts.manual) alert('✅ Sincronización completada.\n\n'+cloudSummaryText(res));
+    return res;
+  }catch(e){
+    const msg=cloudFriendlyError(e);
+    if(DB._sync){ DB._sync.lastError=msg; try{ saveToStorage(); }catch(_){} }
+    _cloudLastUi.error=msg; cloudRefreshUI();
+    if(opts.manual || !opts.silent) alert('No se pudo sincronizar: '+msg);
+    return null;
+  }finally{ _cloudSyncBusy=false; cloudRefreshUI(); }
+}
+function cloudSyncManual(){ cloudSyncNow({manual:true}); }
+async function cloudSeedFromLocal(){
+  if(!cloudConfigured() || !cloudClient().isSignedIn()){ alert('Inicia sesión en la nube como administrador.'); return; }
+  const prof=cloudCachedProfile();
+  if(prof?.role!=='admin'){ alert('Solo un administrador de la matriz puede sembrar la nube.'); return; }
+  const nProd=(DB.inventario||[]).length+(DB.rines||[]).length;
+  if(!confirm('Vas a publicar en Supabase:\n• '+(DB.sucursales||[]).length+' sucursal(es)\n• '+nProd+' producto(s)/saldo(s)\n• '+(DB.ventas||[]).length+' venta(s), '+(DB.gastos||[]).length+' gasto(s), '+(DB.apartados||[]).length+' apartado(s)\n• '+(DB.eventos||[]).length+' evento(s) de kardex\n\nSe fijarán los saldos de la nube iguales al inventario actual de esta matriz. Hazlo UNA sola vez, desde la matriz, con el inventario ya cuadrado.\n\n¿Continuar?')) return;
+  if(_cloudSyncBusy){ alert('Ya hay una sincronización en curso.'); return; }
+  const backupName='peters_wheels_backup_antes_de_nube_'+fechaLocal()+'.json';
+  downloadFile(backupName, JSON.stringify(DB,null,2), 'application/json');
+  const res=await cloudSyncNow({manual:false,managerOpts:{seedBalances:true},after:(r)=>{ if(DB._sync){ DB._sync.seededToCloud=true; DB._sync.seededAt=new Date().toISOString(); saveToStorage(); } }});
+  if(res){
+    alert('✅ Nube sembrada desde la matriz.\n\n'+cloudSummaryText(res)+'\n\nAhora las sucursales pueden iniciar sesión con sus usuarios de Supabase para descargar su inventario y sincronizar.');
+  }
+}
+async function cloudBootstrapThisDevice(){
+  if(!cloudConfigured() || !cloudClient().isSignedIn()){ alert('Inicia sesión en la nube como administrador.'); return; }
+  const prof=cloudCachedProfile();
+  if(prof?.role!=='admin'){ alert('Solo un administrador puede descargar el estado completo.'); return; }
+  if(_cloudSyncBusy){ alert('Ya hay una sincronización en curso.'); return; }
+  if(!confirm('⚠️ Esto REEMPLAZA el inventario, ventas, gastos, apartados, cortes y eventos de este dispositivo con lo que hay en la nube.\n\nÚsalo solo en un dispositivo nuevo o después de sincronizar lo pendiente. Se descargará primero un respaldo JSON de tu base local.\n\n¿Continuar?')) return;
+  downloadFile('peters_wheels_backup_antes_de_descargar_nube_'+fechaLocal()+'.json', JSON.stringify(DB,null,2), 'application/json');
+  _cloudSyncBusy=true; _cloudLastUi.error=''; cloudRefreshUI();
+  try{
+    const res=await cloudEnsureManager().bootstrapFromCloud();
+    _cloudLastUi.detalle='Estado central descargado: '+res.products+' productos, '+res.events+' eventos, '+res.documents+' documentos.';
+    cloudAfterDataReplaced();
+    alert('✅ Estado central descargado.\n'+res.products+' producto(s), '+res.events+' evento(s), '+res.documents+' documento(s).');
+  }catch(e){ const msg=cloudFriendlyError(e); if(DB._sync) DB._sync.lastError=msg; _cloudLastUi.error=msg; alert('No se pudo descargar: '+msg); }
+  finally{ _cloudSyncBusy=false; cloudRefreshUI(); }
+}
+function cloudTopAction(){
+  if(!cloudConfigured()){ alert('Supabase no está configurado en pw-config.js.'); return; }
+  const prof=cloudCachedProfile();
+  if(!prof || !cloudClient().isSignedIn()){
+    alert('No hay sesión de nube en este dispositivo.\n\n• Administrador: inicia sesión en Configuración → Datos → Nube.\n• Sucursal: cierra sesión local y usa «Iniciar sesión en la nube (Supabase)».');
+    return;
+  }
+  if(prof.role==='admin' && !(DB._sync && (DB._sync.seededToCloud||DB._sync.bootstrappedAt))){
+    alert('La nube aún no está sembrada. Ve a Configuración → Datos → Nube y pulsa «Sembrar nube desde esta matriz».');
+    return;
+  }
+  cloudSyncNow({manual:true});
+}
+function cloudEnsureAutoTimer(){
+  if(_cloudAutoTimer){ clearInterval(_cloudAutoTimer); _cloudAutoTimer=null; }
+  const cfg=cloudConfig();
+  if(!cfg.syncEnabled || !cloudConfigured()) return;
+  _cloudAutoTimer=setInterval(()=>{
+    const overlay=document.getElementById('login-overlay');
+    if(overlay && overlay.style.display!=='none') return;
+    let prof=null; try{ prof=cloudCachedProfile(); if(!prof || !cloudClient().isSignedIn()) return; }catch(e){ return; }
+    if(typeof navigator!=='undefined' && navigator.onLine===false) return;
+    if(prof.role==='admin' && !(DB._sync && (DB._sync.seededToCloud||DB._sync.bootstrappedAt))) return;
+    if(_cloudSyncBusy) return;
+    cloudSyncNow({silent:true});
+  }, Number(cfg.syncIntervalMs)||30000);
+}
+window.addEventListener('online',()=>{ setTimeout(()=>cloudSyncNow({silent:true}),1500); });
+window.addEventListener('offline',()=>{ cloudRefreshUI(); });
 
 // ══════════════════════════════════════════════════════════════
 // START — PIN check first, then init

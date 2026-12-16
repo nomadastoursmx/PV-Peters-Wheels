@@ -59,14 +59,27 @@ Ahora cada cambio de inventario es un **evento inmutable** con id determinista:
 | Corte de caja | Una venta por liquidación de apartado se contaba como venta completa **y** su pago como anticipo (doble ingreso); el efectivo se inflaba | Se separaron “Ventas de contado”, “Liquidaciones de apartado (ya cobradas)” y “Anticipos/abonos del día”; las entradas de caja no se duplican |
 | Respaldos / configuración | Restaurar JSON reemplazaba sin validar; borrar sucursal dejaba datos huérfanos | Validación + confirmación + migración al restaurar; bloqueo de borrado de sucursales con datos |
 
+## Fase 2/3 — Nube Supabase y sincronización offline-first
+
+La app incorpora un modo nube opcional (la operación local sigue funcionando igual si no hay sesión):
+
+- `pw-config.js` — URL y publishable key pública del proyecto Supabase.
+- `pw-cloud.js` — cliente de autenticación/RPC y gestor de sincronización offline-first.
+- `supabase/migrations/20261216000001_pw_core.sql` — esquema PostgreSQL, RLS y RPC transaccionales.
+- `supabase/README.md` — guía paso a paso de migración, usuarios, primera siembra desde la matriz, vinculación de sucursales, operación y límites.
+
+En resumen: la matriz siembra la nube una vez; cada sucursal inicia sesión con su usuario de Supabase, descarga su snapshot central y desde entonces sincroniza automáticamente eventos y documentos. Sin internet se sigue trabajando local y el outbox se envía al recuperar conexión. El detalle operativo está en [`supabase/README.md`](supabase/README.md).
+
 ## Pruebas
 
 ```bash
 npm install          # instala jsdom (solo para pruebas)
-npm test             # 14 pruebas del motor + 8 pruebas de la aplicación real en jsdom
+npm test             # 27 pruebas: 14 motor + 3 nube (servidor falso) + 8 app + 2 UI nube
 # o directamente, sin el runner de npm:
 node tests/engine.test.js
+node tests/cloud.test.js
 node tests/app.test.js
+node tests/app-cloud.test.js
 ```
 
 Las pruebas del motor cubren: orden cronológico, desorden de llegada, idempotencia, stock negativo transitorio, producto inexistente en negativo, venta/cancelación, liquidación de apartado, traspasos con ambas piernas, compatibilidad v1, conciliación y ida y vuelta sucursal→matriz. Las de aplicación cargan el `index.html` real en jsdom y ejercitan venta, sobreventa, cancelación/eliminación, apartado/liquidación, reportes, CSV de inventario, fusión v2 y la convivencia CSV + JSON.
@@ -75,6 +88,8 @@ Archivos:
 
 - `index.html` — aplicación (UI + lógica de negocio).
 - `pw-engine.js` — motor puro de kardex e importación (también se usa desde Node en las pruebas).
+- `pw-cloud.js` / `pw-config.js` — autenticación Supabase y sincronización offline-first.
+- `supabase/` — migración SQL y guía de operación de la nube.
 - `tests/` — pruebas reproducibles.
 
 ## ¿Mejor seguir así o usar una base de datos?

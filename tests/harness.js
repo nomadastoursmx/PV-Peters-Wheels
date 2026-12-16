@@ -11,10 +11,12 @@ const ROOT = path.resolve(__dirname, '..');
 
 function crearApp(opciones = {}) {
   let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const engine = fs.readFileSync(path.join(ROOT, 'pw-engine.js'), 'utf8');
   // El motor se carga como script local en producción; en la prueba se incrusta
   // para no depender de recursos externos.
-  html = html.replace('<script src="pw-engine.js"></script>', '<script>' + engine + '</script>');
+  for (const file of ['pw-engine.js', 'pw-config.js', 'pw-cloud.js']) {
+    const code = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    html = html.replace('<script src="' + file + '"></script>', '<script>' + code + '</script>');
+  }
   // Chart.js y jspdf se cargan de CDN: se sustituyen por stubs.
   html = html.replace(/<script src="https:\/\/cdnjs\.cloudflare\.com[^"]*"><\/script>/g, '');
 
@@ -54,6 +56,7 @@ function crearApp(opciones = {}) {
     await esperar();
     w.eval(`usuarioActivo = DB.usuarios.find(u => u.rol === '${rol === 'admin' ? 'admin' : 'usuario'}') || DB.usuarios[0];
             init(); addProductRow(); addPaymentRow(); applyRoleUI();`);
+    d.getElementById('login-overlay').style.display = 'none';
     return w.eval('usuarioActivo');
   }
 
