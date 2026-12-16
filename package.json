@@ -1,0 +1,14 @@
+{
+  "name": "peters-wheels",
+  "version": "3.1.0",
+  "private": true,
+  "description": "Sistema local-first de inventario, ventas y cortes para Peters Wheels (varias sucursales + matriz).",
+  "scripts": {
+    "test": "node tests/engine.test.js && node tests/app.test.js",
+    "test:engine": "node tests/engine.test.js",
+    "test:app": "node tests/app.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}
