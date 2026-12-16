@@ -98,6 +98,7 @@ En cada tienda, abre la app actualizada y en la pantalla de acceso pulsa **☁�
 
 `tests/fake-supabase.js` es un Supabase en memoria que aplica RLS y las RPC igual que la migración. Las pruebas cubren:
 
+- `tests/sql.test.js` ejecuta la migración real en PostgreSQL WASM (PGlite): trigger de perfiles, catálogo, saldos, idempotencia, transaccionalidad, RLS y permisos;
 - login, refresh de token y logout;
 - siembra de la matriz con eventos propios e importados;
 - descarga snapshot de una sucursal;
@@ -107,6 +108,7 @@ En cada tienda, abre la app actualizada y en la pantalla de acceso pulsa **☁�
 - UI real en jsdom: formulario de acceso de nube, siembra, vinculación de tienda, venta offline y sincronización.
 
 ```bash
+npm install
 npm test
 ```
 

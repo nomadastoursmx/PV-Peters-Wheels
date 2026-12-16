@@ -3,8 +3,6 @@
 -- Ejecutar completo en: Supabase → SQL Editor → New query → Run
 -- Es idempotente para el esquema inicial (IF NOT EXISTS / OR REPLACE).
 -- ═══════════════════════════════════════════════════════════════════
-create extension if not exists pgcrypto;
-
 -- ── Catálogos ────────────────────────────────────────────────────────
 create table if not exists public.branches (
   id text primary key check (length(id) between 1 and 80),

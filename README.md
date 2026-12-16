@@ -74,9 +74,10 @@ En resumen: la matriz siembra la nube una vez; cada sucursal inicia sesión con 
 
 ```bash
 npm install          # instala jsdom (solo para pruebas)
-npm test             # 27 pruebas: 14 motor + 3 nube (servidor falso) + 8 app + 2 UI nube
+npm test             # 28 pruebas: 14 motor + 1 SQL real (PGlite/Postgres WASM) + 3 nube + 8 app + 2 UI nube
 # o directamente, sin el runner de npm:
 node tests/engine.test.js
+node tests/sql.test.js
 node tests/cloud.test.js
 node tests/app.test.js
 node tests/app-cloud.test.js
