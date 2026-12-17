@@ -4,12 +4,14 @@
   "private": true,
   "description": "Sistema local-first de inventario, ventas y cortes para Peters Wheels (varias sucursales + matriz).",
   "scripts": {
-    "test": "node tests/engine.test.js && node tests/sql.test.js && node tests/cloud.test.js && node tests/app.test.js && node tests/app-cloud.test.js",
+    "test": "node tests/engine.test.js && node tests/sql.test.js && node tests/cloud.test.js && node tests/app.test.js && node tests/app-cloud.test.js && node tests/simulation.test.js",
     "test:engine": "node tests/engine.test.js",
     "test:sql": "node tests/sql.test.js",
     "test:cloud": "node tests/cloud.test.js",
     "test:app": "node tests/app.test.js",
-    "test:app-cloud": "node tests/app-cloud.test.js"
+    "test:app-cloud": "node tests/app-cloud.test.js",
+    "test:simulation": "node tests/simulation.test.js",
+    "simulate": "node scripts/simular-red.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.13",
