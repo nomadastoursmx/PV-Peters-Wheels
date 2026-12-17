@@ -125,6 +125,15 @@ create trigger on_auth_user_created_pw
   after insert on auth.users
   for each row execute function public.pw_handle_new_user();
 
+-- Backfill idempotente: si el usuario ya existía antes de instalar el trigger
+-- (o se creó mientras la migración aún no estaba), su perfil se crea aquí.
+insert into public.profiles(id, email, full_name, role)
+select u.id, u.email,
+       coalesce(nullif(u.raw_user_meta_data->>'full_name',''), split_part(coalesce(u.email,''),'@',1)),
+       'usuario'
+  from auth.users u
+on conflict (id) do nothing;
+
 -- ── RLS ──────────────────────────────────────────────────────────────
 alter table public.branches enable row level security;
 alter table public.profiles enable row level security;
