@@ -149,6 +149,10 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
     <div id="login-step-user">
       <div style="font-size:13px;color:var(--text2);margin-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Selecciona tu usuario</div>
       <div id="login-user-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;max-height:260px;overflow-y:auto"></div>
+      <div style="border-top:1px solid var(--border);margin-top:4px;padding-top:14px;display:flex;flex-direction:column;gap:8px">
+        <button id="login-cloud-toggle" class="btn btn-secondary" style="width:100%;justify-content:center;border-color:var(--blue);color:var(--blue)" onclick="cloudShowLoginStep()">☁️ Iniciar sesión en la nube (Supabase)</button>
+        <button id="login-cloud-offline" class="btn btn-secondary" style="width:100%;justify-content:center;display:none" onclick="cloudContinueOffline()"></button>
+      </div>
     </div>
 
     <!-- Step 2: enter PIN -->
@@ -164,6 +168,18 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px" id="pin-pad"></div>
       <button onclick="loginGoBack()" style="background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;margin-top:4px">← Cambiar usuario</button>
+    </div>
+
+    <!-- Step 3: cloud email/password -->
+    <div id="login-step-cloud" style="display:none;text-align:left">
+      <div style="font-size:15px;color:var(--accent);font-weight:700;text-align:center;margin-bottom:14px">☁️ Iniciar sesión en la nube</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div><label style="display:block;margin-bottom:4px">Correo</label><input type="email" id="cloud-login-email" placeholder="correo@empresa.com" autocomplete="username" style="width:100%;text-transform:none"></div>
+        <div><label style="display:block;margin-bottom:4px">Contraseña</label><input type="password" id="cloud-login-password" placeholder="••••••••" autocomplete="current-password" style="width:100%"></div>
+      </div>
+      <div id="cloud-login-msg" style="font-size:12px;color:var(--red);min-height:18px;margin:8px 0"></div>
+      <button id="cloud-login-submit" class="btn btn-primary" style="width:100%;justify-content:center" onclick="cloudLoginFromOverlay()">Entrar a la nube</button>
+      <button onclick="cloudBackToLocal()" style="background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;margin-top:10px">← Volver al acceso local</button>
     </div>
 
     <div id="login-error" style="font-size:12px;color:var(--red);min-height:18px;margin-top:8px"></div>
@@ -233,6 +249,7 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
     <div class="topbar-title" id="topbarTitle">DASHBOARD</div>
     <div class="topbar-right">
       <div class="date-badge" id="dateBadge"></div>
+      <button id="cloudStatusBadge" onclick="cloudTopAction()" title="Estado de sincronización con la nube" style="background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--text2);cursor:pointer;font-family:'Barlow',sans-serif">☁️ Local</button>
       <button id="theme-toggle-btn" onclick="toggleTheme()" class="btn btn-secondary btn-sm" style="border-color:var(--border)" title="Cambiar tema">☀️ Tema claro</button>
       <div id="topbar-user-badge" style="background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px">
         <span id="topbar-user-icon">👤</span><span id="topbar-user-name">—</span>
@@ -838,6 +855,35 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
 
       <div id="cfg-datos" style="display:none">
 
+        <!-- ── NUBE / SUPABASE ── -->
+        <div class="card" id="cloud-card" style="border-color:var(--blue)">
+          <div class="card-title">☁️ Nube y sincronización <span class="badge" id="cloud-card-state" style="background:var(--surface3);color:var(--text2);font-size:10px">LOCAL</span></div>
+          <div id="cloud-config-note" style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:12px">
+            La aplicación sigue funcionando sin internet. Al iniciar sesión, los movimientos y documentos se sincronizan de forma incremental e idempotente con Supabase.
+          </div>
+          <div id="cloud-login-box">
+            <div class="form-row">
+              <div class="form-group w2"><label>Correo de usuario en la nube</label><input type="email" id="cloud-email" placeholder="correo@empresa.com" autocomplete="username" style="text-transform:none"></div>
+              <div class="form-group w2"><label>Contraseña</label><input type="password" id="cloud-password" placeholder="••••••••" autocomplete="current-password"></div>
+              <div class="form-group" style="justify-content:flex-end"><button class="btn btn-primary" onclick="cloudSignInFromConfig()" id="cloud-btn-signin">☁️ Iniciar sesión</button></div>
+            </div>
+          </div>
+          <div id="cloud-session-box" style="display:none">
+            <div id="cloud-user-info" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:12px"></div>
+            <div class="btn-group" style="margin-bottom:10px">
+              <button class="btn btn-primary" id="cloud-btn-sync" onclick="cloudSyncManual()">🔄 Sincronizar ahora</button>
+              <button class="btn btn-secondary" id="cloud-btn-seed" onclick="cloudSeedFromLocal()" style="border-color:var(--accent);color:var(--accent);display:none">🌱 Sembrar nube desde esta matriz</button>
+              <button class="btn btn-secondary" id="cloud-btn-bootstrap" onclick="cloudBootstrapThisDevice()" style="border-color:var(--blue);color:var(--blue);display:none">⬇️ Descargar estado de la nube</button>
+              <button class="btn btn-danger" onclick="cloudSignOut()">Salir de la nube</button>
+            </div>
+          </div>
+          <div id="cloud-sync-log" style="font-size:12px;color:var(--text2);line-height:1.6;white-space:pre-line"></div>
+          <div id="cloud-sync-error" style="font-size:12px;color:var(--red);line-height:1.5;margin-top:6px"></div>
+          <div style="font-size:11px;color:var(--text3);line-height:1.6;margin-top:10px">
+            <strong>Primera vez:</strong> un administrador entra aquí y pulsa «Sembrar nube desde esta matriz» (publica catálogo, kardex y saldos iniciales). En cada tienda nueva: iniciar sesión con un usuario de esa sucursal; el dispositivo descargará el estado central. <strong>No uses «Sembrar nube» en una tienda</strong> ni en dos matrices a la vez.
+          </div>
+        </div>
+
         <!-- ── MODO SUCURSAL: exportar para enviar a Matriz ── -->
         <div class="card" style="border-color:var(--accent)">
           <div class="card-title">📤 Exportar para Matriz <span class="badge" style="background:var(--accent);color:#000">SUCURSAL</span></div>
@@ -973,6 +1019,8 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
               <option value="entrada">Entrada</option>
               <option value="salida">Salida</option>
               <option value="traspaso">Traspaso</option>
+              <option value="importacion">Importación de corte</option>
+              <option value="corte">Corte de caja</option>
             </select>
           </div>
           <div class="form-group"><label>Sucursal</label><select id="hist-suc" onchange="renderHistorialUnificado()"><option value="">Todas</option></select></div>
@@ -1503,6 +1551,9 @@ html.theme-light .nav-item.active{background:linear-gradient(135deg,rgba(201,146
   </div>
 </div>
 
+<script src="pw-engine.js"></script>
+<script src="pw-config.js"></script>
+<script src="pw-cloud.js"></script>
 <script>
 // ══════════════════════════════════════════════════════════════
 // STATE
@@ -1567,6 +1618,64 @@ let movSelectedProduct = null;
 let pvProductRows = [];
 let pvRowId = 0;
 let dashCharts = {};
+// Estado de la nube (Supabase). La app local funciona aunque esto quede vacío.
+let PW_CLOUD_CLIENT = null;
+let PW_SYNC = null;
+let _cloudSyncBusy = false;
+let _cloudAutoTimer = null;
+let _cloudLastUi = { estado: 'local', texto: '☁️ Local', detalle: '' };
+
+// ══════════════════════════════════════════════════════════════
+// FECHAS LOCALES / UTILIDADES DE SEGURIDAD
+// ══════════════════════════════════════════════════════════════
+// toISOString() usa UTC: en México (UTC-6) a partir de las 18:00 devolvía
+// el día siguiente. Todas las fechas de negocio deben usar la hora local.
+function fechaLocal(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function mesLocal(d) { return fechaLocal(d).slice(0, 7); }
+function horaLocal(d) {
+  d = d || new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+// Devuelve un literal JS seguro para usar dentro de un atributo HTML inline:
+// onclick="fn(&quot;texto&quot;)"  →  onclick="fn("texto")"
+function jsArg(v) { return esc(JSON.stringify(String(v === undefined || v === null ? '' : v))); }
+function nuevoUID(prefijo) { return genUID(); }
+function motor() { return window.PWEngine; }
+function sucursalActivaPV() {
+  return usuarioActivo?.sucursal || document.getElementById('inv-suc-selector')?.value || DB.sucursales[0]?.id || '';
+}
+function normalizarTipoProducto(t) { return PWEngine.normalizarTipo(t); }
+function registrarEvento(evt) { return PWEngine.aplicarEvento(DB, evt); }
+function registrarEventos(evts) { return PWEngine.aplicarEventos(DB, evts); }
+function esVentaLiquidacion(v) { return !!(v && v.esLiquidacionApartado); }
+function eventoAHistorial(ev, prefijo) {
+  // Resumen legible para el Historial Unificado (no sustituye al kardex).
+  const tipoHist = ev.delta >= 0 ? 'entrada' : 'salida';
+  return {
+    tipo: tipoHist,
+    folio: ev.refFolio || '',
+    descripcion: `${prefijo || 'Inventario'}: ${ev.descripcion || ev.codigo} (${ev.delta > 0 ? '+' : ''}${ev.delta} pz) · ${getSucNombre(ev.sucursal)}`,
+    sucursal: ev.sucursal,
+    usuario: getCurrentUserName(),
+    monto: 0,
+  };
+}
+// Registra un ajuste de stock unitario (alta, edición de piezas o baja).
+// El llamador debe invocar esto ANTES de reemplazar/eliminar la fila para que
+// el motor encuentre el saldo anterior correcto.
+function registrarAjusteProducto(tipoProducto,item,delta,descripcion,tipoEvento){
+  if(!item||!delta) return null;
+  const now=new Date();
+  return registrarEvento({
+    id:genUID(),fecha:fechaLocal(now),hora:horaLocal(now),creadoEn:now.toISOString(),
+    tipo:tipoEvento||'ajuste',tipoProducto:normalizarTipoProducto(tipoProducto),
+    codigo:item.codigo,delta:Number(delta),sucursal:item.sucursal,
+    descripcion,producto:motor().clonar(item),costo:item.costo,refFolio:'',
+  });
+}
 
 // ══════════════════════════════════════════════════════════════
 // INIT
@@ -1604,20 +1713,34 @@ function loadFromStorage() {
   if (!DB.fusionesAplicadas) DB.fusionesAplicadas = [];
   if (!DB.traspasoIds)       DB.traspasoIds = {};
   if (!DB.cortesCerrados)    DB.cortesCerrados = [];
+  if (!DB.config) DB.config = { nombre:'Peters Wheels', logoId:'', comisionPct:5 };
+  if (!Array.isArray(DB.sucursales)) DB.sucursales = [];
+  if (!Array.isArray(DB.vendedores)) DB.vendedores = [];
+  if (!Array.isArray(DB.proveedores)) DB.proveedores = [];
+  if (!Array.isArray(DB.metodosPago)) DB.metodosPago = [];
+  if (!Array.isArray(DB.gastos)) DB.gastos = [];
+  if (!Array.isArray(DB.ventas)) DB.ventas = [];
+  if (!Array.isArray(DB.movimientos)) DB.movimientos = [];
+  if (!Array.isArray(DB.inventario)) DB.inventario = [];
+  if (window.PWEngine) {
+    try { PWEngine.migrarDB(DB); } catch (e) { console.error('Migración de datos:', e); }
+  }
 }
 function saveToStorage() {
   try {
     localStorage.setItem('peters_wheels_db', JSON.stringify(DB));
+    return true;
   } catch(e) {
     if (e.name === 'QuotaExceededError' || e.code === 22) {
       alert('⚠️ Almacenamiento lleno. Haz un respaldo (Exportar Datos) y considera limpiar el historial antiguo.');
     } else {
       console.error('Error al guardar datos:', e);
     }
+    return false;
   }
 }
 function setTodayDates() {
-  const today = new Date().toISOString().slice(0,10);
+  const today = fechaLocal();
   const ym = today.slice(0,7);
   ['pv-fecha','gasto-fecha','historial-fecha'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=today; });
   const rm = document.getElementById('rep-mes'); if(rm) rm.value=ym;
@@ -1626,7 +1749,7 @@ function updateDateBadge() {
   const now = new Date();
   document.getElementById('dateBadge').textContent =
     now.toLocaleDateString('es-MX',{weekday:'short',year:'numeric',month:'short',day:'numeric'}) +
-    ' · ' + now.toTimeString().slice(0,5);
+    ' · ' + horaLocal(now);
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1752,7 +1875,7 @@ function previewLogo() { DB.config.logoId=document.getElementById('cfg-logo-id')
 // DASHBOARD
 // ══════════════════════════════════════════════════════════════
 function renderDashboard() {
-  const today=new Date().toISOString().slice(0,10); const ym=today.slice(0,7);
+  const today=fechaLocal(); const ym=mesLocal();
   // Exclude cancelled sales everywhere
   const ventasHoy =DB.ventas.filter(v=>v.fecha===today && !v.cancelada);
   const ventasMes =DB.ventas.filter(v=>v.fecha&&v.fecha.startsWith(ym) && !v.cancelada);
@@ -1773,7 +1896,7 @@ function renderDashboard() {
   tbody.innerHTML=last.length?last.map(v=>`<tr><td>${esc(v.vale||'-')}</td><td>${v.fecha||'-'}</td><td>${esc(v.vendedor||'-')}</td><td><span class="badge-pill badge-accent">${esc(v.metodoPago||'-')}</span></td><td>${esc(getSucNombre(v.sucursal))}</td><td class="td-right">${fmt(v.precioTotal||0)}</td></tr>`).join(''):'<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:24px">Sin ventas registradas</td></tr>';
   // Chart: last 7 days — exclude cancelled
   const labels7=[],data7=[];
-  for(let i=6;i>=0;i--){ const d=new Date();d.setDate(d.getDate()-i);const ds=d.toISOString().slice(0,10);labels7.push(ds.slice(5));data7.push(DB.ventas.filter(v=>v.fecha===ds&&!v.cancelada).reduce((a,v2)=>a+(v2.precioTotal||0),0)); }
+  for(let i=6;i>=0;i--){ const d=new Date();d.setDate(d.getDate()-i);const ds=fechaLocal(d);labels7.push(ds.slice(5));data7.push(DB.ventas.filter(v=>v.fecha===ds&&!v.cancelada).reduce((a,v2)=>a+(v2.precioTotal||0),0)); }
   renderChart('chartDashVentas',dashCharts,'bar',labels7,[{label:'Ventas',data:data7,backgroundColor:'rgba(232,184,75,0.7)',borderColor:'#e8b84b',borderWidth:1}]);
   // Chart: payment methods — exclude cancelled
   const metCount={};
@@ -1789,9 +1912,37 @@ function renderDashboard() {
 // CSV HELPERS
 // ══════════════════════════════════════════════════════════════
 function parseCSVLine(line) {
+  // RFC 4180 básico: comillas dobles escapadas ("") y comas dentro de comillas.
   const result=[]; let cur='',inQ=false;
-  for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){inQ=!inQ;}else if(c===','&&!inQ){result.push(cur.trim());cur='';}else{cur+=c;}}
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"'){
+      if(inQ && line[i+1]==='"'){ cur+='"'; i++; }
+      else inQ=!inQ;
+    } else if(c===','&&!inQ){ result.push(cur.trim()); cur=''; }
+    else { cur+=c; }
+  }
   result.push(cur.trim()); return result;
+}
+function csvCell(v){
+  const s=String(v===undefined||v===null?'':v);
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+function csvRow(cells){ return cells.map(csvCell).join(','); }
+function slugSucursal(nombre){
+  return 'suc_'+String(nombre||'').trim().replace(/\s+/g,'_').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9_\-]/g,'') || 'suc_sin_nombre';
+}
+// Acepta id o nombre de sucursal; si no existe la crea con id estable.
+function resolverSucursalCsv(valor, crearSiNoExiste){
+  const s=String(valor||'').trim(); if(!s) return '';
+  const norm=x=>String(x||'').trim().toLowerCase();
+  let m=DB.sucursales.find(x=>x.id===s||norm(x.nombre)===norm(s));
+  if(m) return m.id;
+  if(crearSiNoExiste===false) return '';
+  const id=slugSucursal(s);
+  if(!DB.sucursales.find(x=>x.id===id)) DB.sucursales.push({id,nombre:s});
+  return id;
 }
 function getSucNombreOrId(id){ return DB.sucursales.find(s=>s.id===id)?.nombre||id; }
 
@@ -1828,10 +1979,13 @@ function readCSVFile(file) {
     const h=origH.map(x=>x.toLowerCase());
     const idxId=h.indexOf('id'), idxCod=h.indexOf('codigo'), idxDesc=h.findIndex(x=>x.includes('desc')),
           idxMed=h.findIndex(x=>x.includes('medida')), idxEst=h.indexOf('estado'),
-          idxCosto=h.indexOf('costo'), idxPrecio=h.indexOf('precio');
+          idxCosto=h.indexOf('costo'), idxPrecio=h.indexOf('precio'),
+          idxMarca=h.findIndex(x=>x==='marca');
+    const idxSuc=h.indexOf('sucursal');
+    const idxPz=h.findIndex(x=>x==='pz'||x==='piezas');
+    const esLargo=idxSuc>=0&&idxPz>=0; // formato del CSV que exporta la matriz (una fila por sucursal)
     const baseSet=new Set(['id','codigo','descripcion','medida','estado','costo','precio','pz','sucursal']);
-    const maxBase=Math.max(idxCosto,idxPrecio);
-    const sucCols=origH.map((x,i)=>({i,n:x})).filter(({i,n})=>i>maxBase&&!baseSet.has(n.toLowerCase()));
+    const sucCols=esLargo?[]:origH.map((x,i)=>({i,n:x})).filter(({i,n})=>i>Math.max(idxCosto,idxPrecio,idxDesc,idxMed,idxMarca)&&!baseSet.has(n.toLowerCase()));
     csvBuffer=[]; let skipped=0;
     for(let li=1;li<lines.length;li++){
       const line=lines[li].trim(); if(!line) continue;
@@ -1839,23 +1993,28 @@ function readCSVFile(file) {
       const codigo=(idxCod>=0?cols[idxCod]:'').trim(); if(!codigo){skipped++;continue;}
       const id=(idxId>=0?cols[idxId]:'').trim();
       const descripcion=(idxDesc>=0?cols[idxDesc]:'').trim();
+      const marca=(idxMarca>=0?cols[idxMarca]:'').trim();
       const medida=(idxMed>=0?cols[idxMed]:'').trim();
       const estado=(idxEst>=0?cols[idxEst]:'Nuevo').trim()||'Nuevo';
       const costo=parseFloat(idxCosto>=0?cols[idxCosto]:0)||0;
       const precio=parseFloat(idxPrecio>=0?cols[idxPrecio]:0)||0;
-      if(sucCols.length>0){
+      if(esLargo){
+        const suc=resolverSucursalCsv(cols[idxSuc]);
+        if(!suc){skipped++;continue;}
+        const pz=parseFloat(cols[idxPz])||0;
+        csvBuffer.push({id,sucursal:suc,codigo,descripcion,marca,medida,estado,pz,costo,precio});
+      } else if(sucCols.length>0){
         sucCols.forEach(sc=>{
           const pz=parseFloat(cols[sc.i])||0;
-          const sucMatch=DB.sucursales.find(s=>s.nombre.toLowerCase()===sc.n.toLowerCase());
-          if(!sucMatch){const ei=DB.sucursales.find(s=>s.nombre===sc.n);if(!ei)DB.sucursales.push({id:'suc_'+sc.n.replace(/\s+/g,'_').toLowerCase(),nombre:sc.n});}
-          const sucId=sucMatch?sucMatch.id:'suc_'+sc.n.replace(/\s+/g,'_').toLowerCase();
-          csvBuffer.push({id,sucursal:sucId,codigo,descripcion,medida,estado,pz,costo,precio});
+          const sucId=resolverSucursalCsv(sc.n);
+          csvBuffer.push({id,sucursal:sucId,codigo,descripcion,marca,medida,estado,pz,costo,precio});
         });
       } else {
-        const idxSuc=h.indexOf('sucursal'),idxPz=h.indexOf('pz');
-        const suc=(idxSuc>=0?cols[idxSuc]:'').trim();
+        // Formato mínimo: codigo,descripcion,...,pz,sucursal (sin columnas por sucursal)
+        const suc=resolverSucursalCsv(idxSuc>=0?cols[idxSuc]:'');
+        if(!suc){skipped++;continue;}
         const pz=parseFloat(idxPz>=0?cols[idxPz]:0)||0;
-        csvBuffer.push({id,sucursal:suc,codigo,descripcion,medida,estado,pz,costo,precio});
+        csvBuffer.push({id,sucursal:suc,codigo,descripcion,marca,medida,estado,pz,costo,precio});
       }
     }
     const preview=csvBuffer.slice(0,5);
@@ -1883,12 +2042,17 @@ function readCSVFileRines(file) {
     const origH=parseCSVLine(lines[0]).map(h=>h.trim());
     const h=origH.map(x=>x.toLowerCase());
     const idxId=h.indexOf('id'),idxCod=h.indexOf('codigo'),idxEst=h.indexOf('estado'),
-          idxMR=h.indexOf('medida_rin'),idxAncho=h.indexOf('ancho'),idxBarr=h.indexOf('barrenacion'),
-          idxOff=h.indexOf('offset'),idxCen=h.indexOf('centro'),idxMat=h.indexOf('material'),
+          idxMR=h.findIndex(x=>x==='medida_rin'||x==='medida'||x==='medida rin'),
+          idxAncho=h.indexOf('ancho'),idxBarr=h.indexOf('barrenacion'),
+          idxOff=h.indexOf('offset'),idxCen=h.findIndex(x=>x==='centro'||x==='centrobarrenacion'||x==='centro_barrenacion'),
+          idxMat=h.indexOf('material'),
           idxMarca=h.indexOf('marca'),idxCosto=h.indexOf('costo'),idxPrecio=h.indexOf('precio');
+    const idxSuc=h.indexOf('sucursal');
+    const idxPz=h.findIndex(x=>x==='pz'||x==='piezas');
+    const esLargo=idxSuc>=0&&idxPz>=0;
     const baseSet=new Set(['id','codigo','estado','medida_rin','ancho','barrenacion','offset','centro','material','marca','costo','precio','pz','sucursal']);
-    const maxBase=Math.max(idxCosto,idxPrecio);
-    const sucCols=origH.map((x,i)=>({i,n:x})).filter(({i,n})=>i>maxBase&&!baseSet.has(n.toLowerCase()));
+    const maxBase=Math.max(idxCosto,idxPrecio,idxMR,idxAncho,idxBarr,idxOff,idxCen,idxMat,idxMarca);
+    const sucCols=esLargo?[]:origH.map((x,i)=>({i,n:x})).filter(({i,n})=>i>maxBase&&!baseSet.has(n.toLowerCase()));
     csvRinesBuffer=[]; let skipped=0;
     for(let li=1;li<lines.length;li++){
       const line=lines[li].trim(); if(!line) continue;
@@ -1905,13 +2069,23 @@ function readCSVFileRines(file) {
       const marca=(idxMarca>=0?cols[idxMarca]:'').trim();
       const costo=parseFloat(idxCosto>=0?cols[idxCosto]:0)||0;
       const precio=parseFloat(idxPrecio>=0?cols[idxPrecio]:0)||0;
-      sucCols.forEach(sc=>{
-        const pz=parseFloat(cols[sc.i])||0;
-        const sucMatch=DB.sucursales.find(s=>s.nombre.toLowerCase()===sc.n.toLowerCase());
-        if(!sucMatch){const ei=DB.sucursales.find(s=>s.nombre===sc.n);if(!ei)DB.sucursales.push({id:'suc_'+sc.n.replace(/\s+/g,'_').toLowerCase(),nombre:sc.n});}
-        const sucId=sucMatch?sucMatch.id:'suc_'+sc.n.replace(/\s+/g,'_').toLowerCase();
-        csvRinesBuffer.push({id,sucursal:sucId,codigo,estado,medida_rin,ancho,barrenacion,offset,centro,material,marca,pz,costo,precio});
-      });
+      if(esLargo){
+        const suc=resolverSucursalCsv(cols[idxSuc]);
+        if(!suc){skipped++;continue;}
+        const pz=parseFloat(cols[idxPz])||0;
+        csvRinesBuffer.push({id,sucursal:suc,codigo,estado,medida_rin,ancho,barrenacion,offset,centro,material,marca,pz,costo,precio});
+      } else if(sucCols.length>0){
+        sucCols.forEach(sc=>{
+          const pz=parseFloat(cols[sc.i])||0;
+          const sucId=resolverSucursalCsv(sc.n);
+          csvRinesBuffer.push({id,sucursal:sucId,codigo,estado,medida_rin,ancho,barrenacion,offset,centro,material,marca,pz,costo,precio});
+        });
+      } else {
+        const suc=resolverSucursalCsv(idxSuc>=0?cols[idxSuc]:'');
+        if(!suc){skipped++;continue;}
+        const pz=parseFloat(idxPz>=0?cols[idxPz]:0)||0;
+        csvRinesBuffer.push({id,sucursal:suc,codigo,estado,medida_rin,ancho,barrenacion,offset,centro,material,marca,pz,costo,precio});
+      }
     }
     const preview=csvRinesBuffer.slice(0,5);
     document.getElementById('csv-preview-rines').innerHTML=`
@@ -1948,8 +2122,8 @@ function confirmImport(mode) {
     csvRinesBuffer.forEach(item=>{
       if(!item.codigo||!item.sucursal) return;
       const idx=DB.rines.findIndex(i=>i.sucursal===item.sucursal&&i.codigo===item.codigo);
-      if(idx>=0){DB.rines[idx]={...DB.rines[idx],...item};updated++;}
-      else{DB.rines.push(item);added++;}
+      if(idx>=0){DB.rines[idx]={...DB.rines[idx],...item,id:DB.rines[idx].id||genUID()};updated++;}
+      else{DB.rines.push({...item,id:item.id||genUID()});added++;}
     });
     saveToStorage();refreshSelectsGlobal();csvRinesBuffer=[];
     document.getElementById('csv-preview-rines').innerHTML=`<div class="alert alert-success">✅ ${mode==='replace'?'Reemplazado':'Actualizado'}: <strong>${added} nuevos</strong> rines, <strong>${updated} actualizados</strong>.</div>`;
@@ -1960,8 +2134,8 @@ function confirmImport(mode) {
     csvBuffer.forEach(item=>{
       if(!item.codigo||!item.sucursal) return;
       const idx=DB.inventario.findIndex(i=>i.sucursal===item.sucursal&&i.codigo===item.codigo);
-      if(idx>=0){DB.inventario[idx]={...DB.inventario[idx],...item};updated++;}
-      else{DB.inventario.push(item);added++;}
+      if(idx>=0){DB.inventario[idx]={...DB.inventario[idx],...item,id:DB.inventario[idx].id||genUID()};updated++;}
+      else{DB.inventario.push({...item,id:item.id||genUID()});added++;}
     });
     saveToStorage();refreshSelectsGlobal();csvBuffer=[];
     document.getElementById('csv-preview').innerHTML=`<div class="alert alert-success">✅ ${mode==='replace'?'Reemplazado':'Actualizado'}: <strong>${added} nuevos</strong>, <strong>${updated} actualizados</strong>.</div>`;
@@ -2093,7 +2267,7 @@ function renderSucursalInventory() {
   if(!items.length){tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:24px">Sin productos.<br><span style="font-size:11px">Carga desde "Inventario Global → Cargar Inventario"</span></td></tr>`;return;}
   tbody.innerHTML=items.map(i=>{
     const util=i.precio-i.costo;
-    const status=i.pz<=0?'<span class="badge-pill badge-red">Agotado</span>':i.pz<=2?'<span class="badge-pill badge-accent">Bajo</span>':'<span class="badge-pill badge-green">OK</span>';
+    const status=i.pz<0?'<span class="badge-pill badge-red">Negativo</span>':i.pz===0?'<span class="badge-pill badge-red">Agotado</span>':i.pz<=2?'<span class="badge-pill badge-accent">Bajo</span>':'<span class="badge-pill badge-green">OK</span>';
     return `<tr>
       <td style="font-family:monospace">${i.codigo}</td>
       <td>${estadoBadge(i.estado)}</td>
@@ -2108,8 +2282,28 @@ function renderSucursalInventory() {
 }
 function renderMovimientos() {
   const suc=document.getElementById('inv-suc-selector')?.value;
-  const movs=[...DB.movimientos].filter(m=>m.sucursal===suc).reverse().slice(0,40);
   const tbody=document.getElementById('mov-tbody');
+  if(!tbody) return;
+  // Kardex: todos los cambios de inventario de la sucursal (entradas, ventas,
+  // apartados, traspasos, devoluciones, ajustes). Se muestran del más reciente
+  // al más antiguo; el saldo acumulado vive en Inventario.
+  const eventos=(DB.eventos||[]).filter(e=>e && e.sucursal===suc)
+    .slice().sort((a,b)=>PWEngine.compararEventos(b,a)).slice(0,60);
+  if(eventos.length){
+    const labels={venta:'VENTA',devolucion_venta:'DEVOLUCIÓN',apartado:'APARTADO',cancelacion_apartado:'CANCELA APARTADO',entrada:'ENTRADA',salida:'SALIDA',traspaso_salida:'TRASPASO →',traspaso_entrada:'TRASPASO ←',cambio_entrada:'CAMBIO',conciliacion:'CONCILIACIÓN',ajuste:'AJUSTE'};
+    tbody.innerHTML=eventos.map(e=>`<tr>
+      <td>${esc(e.fecha)} ${esc(e.hora||'')}</td>
+      <td><span class="badge-pill ${e.delta>=0?'badge-green':'badge-red'}">${esc(labels[e.tipo]||e.tipo||'MOV')}</span></td>
+      <td style="font-family:monospace">${esc(e.codigo)}</td>
+      <td>${esc(e.descripcion||'')}</td>
+      <td class="td-right" style="color:${e.delta>=0?'var(--green)':'var(--red)'};font-weight:700">${e.delta>0?'+':''}${e.delta}</td>
+      <td style="font-size:11px">${esc(e.descripcionProducto||e.motivo||'')}</td>
+      <td style="font-family:monospace;font-size:11px;color:var(--text3)">${esc(e.refFolio||e.traspasoId||'-')}</td>
+    </tr>`).join('');
+    return;
+  }
+  // Compatibilidad: datos anteriores al kardex que solo tenían DB.movimientos.
+  const movs=[...DB.movimientos].filter(m=>m.sucursal===suc).reverse().slice(0,40);
   if(!movs.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:16px">Sin movimientos</td></tr>';return;}
   tbody.innerHTML=movs.map(m=>`<tr>
     <td>${m.fecha} ${m.hora||''}</td>
@@ -2160,19 +2354,25 @@ function saveMovimiento() {
   const sucId=document.getElementById('mov-sucursal')?.value;
   if(!sucId){alert('Selecciona una sucursal');return;}
   if(!movSelectedProduct){alert('Selecciona un producto');return;}
+  if(movSelectedProduct.sucursal!==sucId){alert('El producto seleccionado no pertenece a la sucursal indicada. Vuelve a seleccionarlo.');return;}
   const cant=parseInt(document.getElementById('mov-cantidad').value)||0;
   const motivo=document.getElementById('mov-motivo').value.trim();
-  if(!cant){alert('Ingresa la cantidad');return;}
+  if(!cant||cant<1){alert('Ingresa una cantidad válida (mayor a cero)');return;}
   if(!motivo){alert('El motivo es obligatorio');return;}
-  const inv=movSelectedProduct.tipoProd==='rines'?DB.rines:DB.inventario;
+  const tipoProd=normalizarTipoProducto(movSelectedProduct.tipoProd);
+  const inv=motor().invDe(DB,tipoProd);
   const idx=inv.findIndex(i=>i.codigo===movSelectedProduct.codigo&&i.sucursal===movSelectedProduct.sucursal);
-  if(movType==='entrada') inv[idx].pz+=cant;
-  else inv[idx].pz=Math.max(0,inv[idx].pz-cant);
+  if(idx<0){alert('Producto no encontrado en el inventario');return;}
+  if(movType==='salida' && inv[idx].pz<cant){alert(`Stock insuficiente. Disponible: ${inv[idx].pz}`);return;}
   const now=new Date();
-  const mov={fecha:now.toISOString().slice(0,10),hora:now.toTimeString().slice(0,5),tipo:movType,sucursal:sucId,codigo:movSelectedProduct.codigo,descripcion:movSelectedProduct.descripcion||`${movSelectedProduct.marca} ${movSelectedProduct.medida_rin}"`,cantidad:cant,motivo};
+  const fecha=fechaLocal(now), hora=horaLocal(now);
+  const descProd=movSelectedProduct.descripcion||`${movSelectedProduct.marca||''} ${movSelectedProduct.medida_rin||''}"`.trim();
+  const evId=genUID();
+  registrarEvento({id:evId,fecha,hora,creadoEn:now.toISOString(),tipo:movType,tipoProducto:tipoProd,codigo:movSelectedProduct.codigo,delta:movType==='entrada'?cant:-cant,sucursal:sucId,descripcion:`${movType==='entrada'?'Entrada':'Salida'}: ${descProd} x${cant} — ${motivo}`,motivo,refFolio:''});
+  const mov={uid:genUID(),id:genUID(),eventoId:evId,fecha,hora,tipo:movType,sucursal:sucId,tipoProducto:tipoProd,codigo:movSelectedProduct.codigo,descripcion:descProd,cantidad:cant,motivo};
   DB.movimientos.push(mov);
   addHistorial({tipo:movType,folio:'',descripcion:`${movType==='entrada'?'Entrada':'Salida'}: ${mov.descripcion} x${cant} — ${motivo}`,sucursal:sucId,usuario:getCurrentUserName(),monto:0});
-  saveToStorage();closeModal('modalMov');renderSucursalInventory();renderSucursalRines();renderMovimientos();
+  saveToStorage();closeModal('modalMov');renderSucursalInventory();renderSucursalRines();renderMovimientos();renderGlobalInventory();renderRinesInventory();
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -2190,7 +2390,7 @@ function renderSucursalRines() {
   const tbody=document.getElementById('inv-suc-rines-tbody');
   if(!items.length){tbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:16px">Sin rines para esta sucursal</td></tr>';return;}
   tbody.innerHTML=items.map(i=>{
-    const status=i.pz<=0?'<span class="badge-pill badge-red">Agotado</span>':i.pz<=2?'<span class="badge-pill badge-accent">Bajo</span>':'<span class="badge-pill badge-green">OK</span>';
+    const status=i.pz<0?'<span class="badge-pill badge-red">Negativo</span>':i.pz===0?'<span class="badge-pill badge-red">Agotado</span>':i.pz<=2?'<span class="badge-pill badge-accent">Bajo</span>':'<span class="badge-pill badge-green">OK</span>';
     return `<tr>
       <td style="font-family:monospace">${i.codigo}</td>
       <td>${estadoBadge(i.estado)}</td>
@@ -2211,8 +2411,8 @@ function renderSucursalRines() {
 let trasSelectedProduct=null;
 function _generarRefTraspaso() {
   const now = new Date();
-  const d = now.toISOString().slice(0,10).replace(/-/g,'');
-  const h = now.toTimeString().slice(0,5).replace(':','');
+  const d = fechaLocal(now).replace(/-/g,'');
+  const h = horaLocal(now).replace(':','');
   return `TRP-${d}-${h}-${Math.random().toString(36).slice(2,5).toUpperCase()}`;
 }
 function regenerarRefTraspaso() {
@@ -2265,28 +2465,31 @@ function saveTraspaso(){
   if(!origen||!destino){alert('Selecciona origen y destino');return;}
   if(origen===destino){alert('El origen y destino no pueden ser iguales');return;}
   if(!cant||cant<1){alert('Ingresa la cantidad');return;}
-  const inv=trasSelectedProduct.tipoProd==='rines'?DB.rines:DB.inventario;
+  if(trasSelectedProduct.sucursal!==origen){alert('El producto seleccionado no pertenece a la sucursal origen. Vuelve a seleccionarlo.');return;}
+  const tipoProd=normalizarTipoProducto(trasSelectedProduct.tipoProd);
+  const inv=motor().invDe(DB,tipoProd);
   const idxOrigen=inv.findIndex(i=>i.codigo===trasSelectedProduct.codigo&&i.sucursal===trasSelectedProduct.sucursal);
   if(idxOrigen<0){alert('Producto no encontrado en origen');return;}
   if(inv[idxOrigen].pz<cant){alert(`Stock insuficiente. Disponible: ${inv[idxOrigen].pz}`);return;}
-  inv[idxOrigen].pz-=cant;
-  // Find or create in destino
-  const idxDest=inv.findIndex(i=>i.codigo===trasSelectedProduct.codigo&&i.sucursal===destino);
-  if(idxDest>=0) inv[idxDest].pz+=cant;
-  else inv.push({...trasSelectedProduct,sucursal:destino,pz:cant});
   const now=new Date();
-  const fecha=now.toISOString().slice(0,10);
-  const hora=now.toTimeString().slice(0,5);
-  const desc=trasSelectedProduct.descripcion||`${trasSelectedProduct.marca} ${trasSelectedProduct.medida_rin}"`;
-  const _tid = referencia; // Usar la referencia visible como traspasoId para anti-duplicados
-  const _tipoProd = trasSelectedProduct.tipoProd || 'llantas';
-  // Registrar el traspasoId para evitar que se aplique de nuevo al fusionar
+  const fecha=fechaLocal(now);
+  const hora=horaLocal(now);
+  const desc=trasSelectedProduct.descripcion||`${trasSelectedProduct.marca||''} ${trasSelectedProduct.medida_rin||''}"`.trim();
+  const _tid = 'TRP-'+genUID(); // id interno único e inmutable del traspaso
   ensureFusionFields();
-  DB.traspasoIds[_tid] = true;
-  DB.movimientos.push({uid:genUID(),traspasoId:_tid,referencia,subTipo:'salida',tipoProducto:_tipoProd,fecha,hora,tipo:'traspaso',sucursal:origen,codigo:trasSelectedProduct.codigo,descripcion:`${desc} — Traspaso → ${getSucNombre(destino)}: ${motivo}`,cantidad:cant,motivo:`Traspaso → ${getSucNombre(destino)}: ${motivo}`});
-  DB.movimientos.push({uid:genUID(),traspasoId:_tid,referencia,subTipo:'entrada',tipoProducto:_tipoProd,fecha,hora,tipo:'traspaso',sucursal:destino,codigo:trasSelectedProduct.codigo,descripcion:`${desc} — Traspaso ← ${getSucNombre(origen)}: ${motivo}`,cantidad:cant,motivo:`Traspaso ← ${getSucNombre(origen)}: ${motivo}`});
+  const origenNombre=getSucNombre(origen), destinoNombre=getSucNombre(destino);
+  // Un traspaso genera SIEMPRE dos eventos (salida origen + entrada destino)
+  // con el mismo traspasoId. El motor los aplica juntos y solo una vez.
+  const eventosTraspaso=motor().eventosDeTraspaso({
+    traspasoId:_tid,tipoProducto:tipoProd,codigo:trasSelectedProduct.codigo,cantidad:cant,
+    origen,destino,fecha,hora,creadoEn:now.toISOString(),folio:referencia,motivo,
+    origenNombre,destinoNombre,producto:motor().clonar(inv[idxOrigen]),usuario:getCurrentUserName(),
+  });
+  registrarEventos(eventosTraspaso);
+  DB.movimientos.push({uid:genUID(),traspasoId:_tid,referencia,eventoId:'traspaso:'+_tid+':out',subTipo:'salida',tipoProducto:tipoProd,fecha,hora,tipo:'traspaso',sucursal:origen,codigo:trasSelectedProduct.codigo,descripcion:`${desc} — Traspaso → ${destinoNombre}: ${motivo}`,cantidad:cant,motivo:`Traspaso → ${destinoNombre}: ${motivo}`});
+  DB.movimientos.push({uid:genUID(),traspasoId:_tid,referencia,eventoId:'traspaso:'+_tid+':in',subTipo:'entrada',tipoProducto:tipoProd,fecha,hora,tipo:'traspaso',sucursal:destino,codigo:trasSelectedProduct.codigo,descripcion:`${desc} — Traspaso ← ${origenNombre}: ${motivo}`,cantidad:cant,motivo:`Traspaso ← ${origenNombre}: ${motivo}`});
   addHistorial({tipo:'traspaso',folio:referencia,descripcion:`Traspaso x${cant} ${desc} de ${getSucNombre(origen)} → ${getSucNombre(destino)} | Ref: ${referencia}`,sucursal:origen,usuario:getCurrentUserName(),monto:0});
-  saveToStorage();closeModal('modalTraspaso');loadSucursalInventory();
+  saveToStorage();closeModal('modalTraspaso');loadSucursalInventory();renderGlobalInventory();renderRinesInventory();
   const _origenNom = getSucNombre(origen);
   const _destinoNom = getSucNombre(destino);
   if(confirm('Traspaso completado: ' + cant + ' x ' + desc + '\nRef: ' + referencia + '\n\n¿Enviar por WhatsApp al destino?')){
@@ -2366,6 +2569,10 @@ function confirmarCancelacion() {
 
   const v = DB.ventas.find(v => String(v.id) === String(ventaACancelarId));
   if (!v) { closeModal('modalCancelarVenta'); return; }
+  if (v._importadaDe) {
+    errEl.textContent = 'Esta venta fue importada de otra sucursal. Cancélala o elimínala en la sucursal de origen y vuelve a importar su corte.';
+    return;
+  }
 
   if (modo === 'eliminar') {
     // ── ELIMINAR PERMANENTEMENTE ──
@@ -2373,16 +2580,11 @@ function confirmarCancelacion() {
 
 Esta acción NO se puede deshacer.
 ¿Continuar?`)) return;
-    // Devolver inventario si no estaba cancelada
+    // Si no estaba cancelada, devolver inventario mediante eventos de reverso.
+    // Si ya estaba cancelada, su reverso ya se aplicó y NO se devuelve dos veces.
     if (!v.cancelada) {
-      (v.productos||[]).forEach(r => {
-        const idx = DB.inventario.findIndex(i => i.codigo === r.codigo && i.sucursal === v.sucursal);
-        if (idx >= 0) DB.inventario[idx].pz += r.pz;
-      });
-      (v.productos||[]).filter(r => r.tipo === 'rin').forEach(r => {
-        const idx = DB.rines.findIndex(i => i.codigo === r.codigo && i.sucursal === v.sucursal);
-        if (idx >= 0) DB.rines[idx].pz += r.pz;
-      });
+      const ahora=new Date();
+      registrarEventos(PWEngine.eventosReversoVenta({...v,fechaCancelacion:fechaLocal(ahora),horaCancelacion:horaLocal(ahora),canceladoPor:adminUser.nombre}));
     }
     addHistorial({
       tipo: 'cancelacion',
@@ -2401,20 +2603,22 @@ Esta acción NO se puede deshacer.
 
   } else {
     // ── CANCELAR (marcar como cancelada, mantener en historial) ──
+    if (v.cancelada) {
+      errEl.textContent = 'Esta venta ya está cancelada. No se volverá a devolver inventario.';
+      return;
+    }
+    const ahora = new Date();
+    // Los reversos usan ids deterministas: aunque se pulse dos veces, el
+    // inventario solo se devuelve una vez.
+    registrarEventos(PWEngine.eventosReversoVenta({
+      ...v, fechaCancelacion:fechaLocal(ahora), horaCancelacion:horaLocal(ahora), canceladoPor:adminUser.nombre,
+    }));
     v.cancelada = true;
     v.motivoCancelacion = motivo;
-    v.fechaCancelacion  = new Date().toISOString();
+    v.fechaCancelacion  = fechaLocal(ahora);
+    v.horaCancelacion   = horaLocal(ahora);
+    v.fechaCancelacionISO = ahora.toISOString();
     v.canceladoPor      = adminUser.nombre;
-    // Devolver inventario llantas
-    (v.productos||[]).filter(r => r.tipo !== 'rin').forEach(r => {
-      const idx = DB.inventario.findIndex(i => i.codigo === r.codigo && i.sucursal === v.sucursal);
-      if (idx >= 0) DB.inventario[idx].pz += r.pz;
-    });
-    // Devolver inventario rines
-    (v.productos||[]).filter(r => r.tipo === 'rin').forEach(r => {
-      const idx = DB.rines.findIndex(i => i.codigo === r.codigo && i.sucursal === v.sucursal);
-      if (idx >= 0) DB.rines[idx].pz += r.pz;
-    });
     addHistorial({
       tipo: 'cancelacion',
       folio: v.vale,
@@ -2441,8 +2645,8 @@ function addHistorial(entry){
   DB.historialUnificado.push({
     id:genUID(),
     uid:genUID(),
-    fecha:now.toISOString().slice(0,10),
-    hora:now.toTimeString().slice(0,5),
+    fecha:fechaLocal(now),
+    hora:horaLocal(now),
     tipo:entry.tipo,
     folio:entry.folio||'',
     descripcion:entry.descripcion||'',
@@ -2453,7 +2657,7 @@ function addHistorial(entry){
   });
 }
 function setTodayDateForHistorial(){
-  const today=new Date().toISOString().slice(0,10);
+  const today=fechaLocal();
   const d=document.getElementById('hist-desde'); if(d&&!d.value) d.value=today;
   const h=document.getElementById('hist-hasta'); if(h&&!h.value) h.value=today;
 }
@@ -2472,7 +2676,7 @@ function renderHistorialUnificado(){
   document.getElementById('hist-count').textContent=items.length;
   const tbody=document.getElementById('hist-tbody');
   if(!items.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:24px">Sin registros</td></tr>';return;}
-  const tipoMap={venta:'badge-green',cancelacion:'badge-red',entrada:'badge-blue',salida:'badge-accent',traspaso:'badge-purple'};
+  const tipoMap={venta:'badge-green',cancelacion:'badge-red',entrada:'badge-blue',salida:'badge-accent',traspaso:'badge-purple',importacion:'badge-blue',corte:'badge-purple'};
   tbody.innerHTML=items.map(h=>`<tr>
     <td>${h.fecha} ${h.hora||''}</td>
     <td><span class="badge-pill ${tipoMap[h.tipo]||'badge-blue'}">${(h.tipo||'').toUpperCase()}</span></td>
@@ -2520,7 +2724,7 @@ function ventaBloqueada(venta) {
 
 // Cerrar corte del día
 function cerrarCorte() {
-  const fecha = document.getElementById('corte-fecha')?.value || new Date().toISOString().slice(0,10);
+  const fecha = document.getElementById('corte-fecha')?.value || fechaLocal();
   let sucId = document.getElementById('corte-suc')?.value || '';
 
   // Si no hay sucursal en el filtro, usar la del usuario activo o pedir que seleccione
@@ -2552,22 +2756,41 @@ function cerrarCorte() {
     if (!confirm(`No hay ventas ni gastos registrados para ${sucNombre} el ${fecha}.\n¿Cerrar el corte de todos modos? (quedará registrado como día sin movimientos)`)) return;
   }
 
-  const totalVentas = ventas.reduce((a,v) => a + (v.precioTotal||0), 0);
+  // Las ventas liquidadas de un apartado ya se cobraron como anticipos/abonos
+  // en días anteriores. Contarlas otra vez como venta de contado duplicaría
+  // los ingresos del corte. Se muestran aparte y los pagos del día ya están
+  // incluidos en pagosDia (anticipos).
+  const ventasContado = ventas.filter(v => !esVentaLiquidacion(v));
+  const ventasLiquidacion = ventas.filter(v => esVentaLiquidacion(v));
+  const totalVentas = ventasContado.reduce((a,v) => a + (v.precioTotal||0), 0);
+  const totalLiquidaciones = ventasLiquidacion.reduce((a,v) => a + (v.precioTotal||0), 0);
   const totalGastosRegistrados = gastos.reduce((a,g) => a + (g.monto||0), 0);
   // ── CORRECCIÓN: incluir taxi de ventas en el total de gastos del corte ──
   const totalTaxiCorte = ventas.reduce((a,v) => a + (v.taxi||0), 0);
   const totalGastos = totalGastosRegistrados + totalTaxiCorte;
 
-  // Calcular efectivo
-  const efectivoVentas = ventas.reduce((a,v) => {
+  const now = new Date();
+  // Snapshot de pagos del día (anticipos y abonos de apartados, incluido el pago final)
+  const pagosDia = [];
+  (DB.apartados||[]).forEach(a => {
+    if (a.sucursal !== sucId) return;
+    (a.pagos||[]).forEach(p => { if (p.fecha === fecha) pagosDia.push({...p, folio:a.folio, cliente:a.cliente}); });
+  });
+  const totalAnticipos = pagosDia.reduce((a,p)=>a+(p.monto||0),0);
+
+  // Calcular efectivo: solo ventas de contado + anticipos/abonos cobrados hoy
+  const efectivoVentas = ventasContado.reduce((a,v) => {
     const pays = v.metodosPago||[{metodo:v.metodoPago,monto:v.precioTotal}];
     return a + pays.filter(p=>(p.metodo||'').toUpperCase().includes('EFECTIVO')).reduce((s,p)=>s+(p.monto||0),0);
   }, 0);
-  const totalEfectivo = Math.max(0, efectivoVentas - totalGastos);
+  const efectivoAnticipos = pagosDia.filter(p=>(p.metodo||'').toUpperCase().includes('EFECTIVO')).reduce((a,p)=>a+(p.monto||0),0);
+  const totalEfectivo = Math.max(0, efectivoVentas + efectivoAnticipos - totalGastos);
 
-  const now = new Date();
   const resumen = `📋 RESUMEN DEL CORTE\n\nSucursal: ${sucNombre}\nFecha: ${fecha}\n\n` +
-    `Ventas: ${ventas.length} operaciones — ${fmt(totalVentas)}\n` +
+    `Ventas de contado: ${ventasContado.length} operaciones — ${fmt(totalVentas)}\n` +
+    (ventasLiquidacion.length ? `Liquidaciones de apartados (ya cobradas en anticipos): ${ventasLiquidacion.length} — ${fmt(totalLiquidaciones)}\n` : '') +
+    `Anticipos / abonos de apartados recibidos hoy: ${pagosDia.length} — ${fmt(totalAnticipos)}\n` +
+    `Total de entradas del día: ${fmt(totalVentas + totalAnticipos)}\n` +
     `Gastos: ${gastos.length} — ${fmt(totalGastosRegistrados)}` +
     (totalTaxiCorte>0 ? `\nTaxi: ${fmt(totalTaxiCorte)}` : '') +
     `\nTotal salidas: ${fmt(totalGastos)}\n` +
@@ -2578,22 +2801,20 @@ function cerrarCorte() {
 
   ensureCorteFields();
 
-  // Snapshot de pagos del día (apartados)
-  const pagosDia = [];
-  (DB.apartados||[]).forEach(a => {
-    if (a.sucursal !== sucId) return;
-    (a.pagos||[]).forEach(p => { if (p.fecha === fecha) pagosDia.push({...p, folio:a.folio, cliente:a.cliente}); });
-  });
-
   const corte = {
     id: genUID(),
     fecha,
     sucursalId: sucId,
     sucursalNombre: sucNombre,
     cerradoPor: getCurrentUserName(),
-    horaCierre: now.toTimeString().slice(0,5),
+    horaCierre: horaLocal(now),
     totalVentas,
-    numVentas: ventas.length,
+    numVentas: ventasContado.length,
+    totalLiquidaciones,
+    numLiquidaciones: ventasLiquidacion.length,
+    totalAnticipos,
+    numAnticipos: pagosDia.length,
+    numVentasTodas: ventas.length,
     totalGastos,
     totalEfectivo,
     snapshot: {
@@ -2609,7 +2830,7 @@ function cerrarCorte() {
   addHistorial({
     tipo: 'corte',
     folio: '',
-    descripcion: `Corte de caja cerrado — ${sucNombre} — ${ventas.length} ventas — Total: ${fmt(totalVentas)} — Por: ${corte.cerradoPor}`,
+    descripcion: `Corte de caja cerrado — ${sucNombre} — ${ventasContado.length} ventas de contado: ${fmt(totalVentas)} — Anticipos del día: ${fmt(totalAnticipos)} — Por: ${corte.cerradoPor}`,
     sucursal: sucId,
     usuario: getCurrentUserName(),
     monto: totalVentas,
@@ -2650,11 +2871,11 @@ function reabrirCorte(corteId) {
 // CORTE DE CAJA
 // ══════════════════════════════════════════════════════════════
 function setTodayDateForCorte(){
-  const today=new Date().toISOString().slice(0,10);
+  const today=fechaLocal();
   const el=document.getElementById('corte-fecha'); if(el&&!el.value) el.value=today;
 }
 function renderCorteCaja(){
-  const fecha=document.getElementById('corte-fecha')?.value||new Date().toISOString().slice(0,10);
+  const fecha=document.getElementById('corte-fecha')?.value||fechaLocal();
   const suc=document.getElementById('corte-suc')?.value||'';
 
   // ── Estado del corte: ¿cerrado? ──
@@ -2731,7 +2952,12 @@ function renderCorteCaja(){
   const gastos=DB.gastos.filter(g=>g.fecha===fecha&&(!suc||g.sucursal===suc));
 
   // ── Totales ──
-  const totalVentas=ventas.reduce((a,v)=>a+(v.precioTotal||0),0);
+  // Las ventas liquidadas de apartados ya se cobraron como anticipos/abonos;
+  // se excluyen de las entradas de caja para no contarlas dos veces.
+  const ventasContado=ventas.filter(v=>!esVentaLiquidacion(v));
+  const ventasLiquidacion=ventas.filter(v=>esVentaLiquidacion(v));
+  const totalVentas=ventasContado.reduce((a,v)=>a+(v.precioTotal||0),0);
+  const totalLiquidaciones=ventasLiquidacion.reduce((a,v)=>a+(v.precioTotal||0),0);
   // Incluir anticipos/pagos de apartados del período
   const pagosApartadosMes = [];
   (DB.apartados||[]).forEach(a => {
@@ -2742,7 +2968,7 @@ function renderCorteCaja(){
   });
   const totalAnticiposMes = pagosApartadosMes.reduce((s,p)=>s+(p.monto||0),0);
   const totalAnticipos=pagosDia.reduce((a,p)=>a+p.monto,0);
-  const totalEntradas=totalVentas+totalAnticipos;  // dinero real recibido
+  const totalEntradas=totalVentas+totalAnticipos;  // dinero real recibido en el día
 
   // ── CORRECCIÓN BUG: incluir gastos de taxi de ventas en el total de gastos ──
   // El taxi se guarda en venta.taxi (no en DB.gastos), por eso no aparecía en el corte
@@ -2754,7 +2980,7 @@ function renderCorteCaja(){
   const totalComVend=ventas.reduce((a,v)=>a+(v.comisionVendedor||0),0);
 
   // ── Efectivo recibido (ventas+anticipos en efectivo) ──
-  const efectivoVentas = ventas.reduce((a,v)=>{
+  const efectivoVentas = ventasContado.reduce((a,v)=>{
     const pays = v.metodosPago||[{metodo:v.metodoPago,monto:v.precioTotal}];
     return a + pays.filter(p=>(p.metodo||'').toUpperCase().includes('EFECTIVO')).reduce((s,p)=>s+(p.monto||0),0);
   },0);
@@ -2765,9 +2991,9 @@ function renderCorteCaja(){
 
   document.getElementById('corte-stats').innerHTML=`
     <div class="stat-card">
-      <div class="stat-label">Ventas Completas</div>
+      <div class="stat-label">Ventas de Contado</div>
       <div class="stat-value accent">${fmt(totalVentas)}</div>
-      <div class="stat-sub">${ventas.length} operaciones</div>
+      <div class="stat-sub">${ventasContado.length} operaciones${ventasLiquidacion.length?` · ${ventasLiquidacion.length} liquidación(es) de apartado por ${fmt(totalLiquidaciones)} (ya cobradas)`:''}</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">Anticipos / Abonos</div>
@@ -2802,7 +3028,7 @@ function renderCorteCaja(){
         <div style="font-size:12px;color:var(--text3);margin-top:4px">Efectivo recibido <strong style="color:var(--text)">${fmt(totalEfectivoRecibido)}</strong> − gastos <strong style="color:var(--red)">${fmt(totalGastos)}</strong></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text2)">
-        <div>💵 Efectivo en ventas: <strong style="color:var(--text)">${fmt(efectivoVentas)}</strong></div>
+        <div>💵 Efectivo en ventas de contado: <strong style="color:var(--text)">${fmt(efectivoVentas)}</strong></div>
         <div>💵 Efectivo en anticipos: <strong style="color:var(--text)">${fmt(efectivoAnticipos)}</strong></div>
         <div>💸 Total gastos del día: <strong style="color:var(--red)">${fmt(totalGastosRegistrados)}</strong></div>
         ${totalTaxiVentas>0?`<div>🚖 Taxi (ventas): <strong style="color:var(--red)">${fmt(totalTaxiVentas)}</strong></div>`:''}
@@ -2813,8 +3039,8 @@ function renderCorteCaja(){
 
   // ── Desglose por método (ventas + anticipos juntos) ──
   const metMap={};
-  // Ventas completas
-  ventas.forEach(v=>{
+  // Ventas de contado (las liquidaciones ya están en anticipos del día)
+  ventasContado.forEach(v=>{
     (v.metodosPago||[{metodo:v.metodoPago,monto:v.precioTotal}]).forEach(p=>{
       if(!p.metodo) return;
       if(!metMap[p.metodo]) metMap[p.metodo]={ventas:0,anticipos:0,totalVentas:0,totalAnticipos:0};
@@ -2869,6 +3095,8 @@ function renderCorteCaja(){
       const bloqueada = ventaBloqueada(v);
       const estadoBadge = v.cancelada
         ? '<span class="badge-pill badge-red">Cancelada</span>'
+        : esVentaLiquidacion(v)
+        ? '<span class="badge-pill badge-blue">Liquidación de apartado</span>'
         : bloqueada
           ? '<span class="badge-pill badge-green">OK <span style=\"font-size:10px\">🔒</span></span>'
           : '<span class="badge-pill badge-green">OK</span>';
@@ -2925,7 +3153,7 @@ function generarFolio() {
   const suc = document.getElementById('inv-suc-selector')?.value || DB.sucursales[0]?.id || 's1';
   const sucObj = DB.sucursales.find(s=>s.id===suc);
   const sucCod = (sucObj?.nombre||'SUC').replace(/\s+/g,'').substring(0,3).toUpperCase();
-  const fecha = new Date().toISOString().slice(0,10).replace(/-/g,'');
+  const fecha = fechaLocal().replace(/-/g,'');
   if (!DB.folioConsecutivo[suc]) DB.folioConsecutivo[suc] = 0;
   DB.folioConsecutivo[suc]++;
   const num = String(DB.folioConsecutivo[suc]).padStart(3,'0');
@@ -3071,10 +3299,12 @@ function addProductRow() {
   row.id='prow-'+id;
   row.style.cssText='background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;';
 
-  // Build initial options: llantas + rines con prefijo de tipo
-  const optsLlantas = DB.inventario.filter(i=>i.pz>0)
+  // Solo productos de la sucursal activa (un usuario de sucursal no puede
+  // vender inventario de otra tienda).
+  const sucPV = sucursalActivaPV();
+  const optsLlantas = DB.inventario.filter(i=>i.pz>0 && i.sucursal===sucPV)
     .map(i=>`<option value="lnt:${i.codigo}|${i.sucursal}">🔵 ${i.codigo} – ${i.descripcion}${i.medida?' '+i.medida:''} (${i.pz} pz)</option>`).join('');
-  const optsRines = DB.rines.filter(i=>i.pz>0)
+  const optsRines = DB.rines.filter(i=>i.pz>0 && i.sucursal===sucPV)
     .map(i=>`<option value="rin:${i.codigo}|${i.sucursal}">⚙️ ${i.codigo} – ${i.marca} ${i.medida_rin}" ${i.ancho}J (${i.pz} pz)</option>`).join('');
 
   row.innerHTML=`
@@ -3120,15 +3350,16 @@ function filterProductSelect(id) {
   const sel=document.getElementById(`prow-codigo-${id}`); if(!sel) return;
   const prev=sel.value;
   sel.innerHTML='<option value="">-- Seleccionar --</option>';
+  const sucPV=sucursalActivaPV();
 
   // Filtrar llantas
   const llantas = q
-    ? DB.inventario.filter(i=>i.pz>0 && (i.codigo+' '+i.descripcion+' '+(i.medida||'')).toLowerCase().includes(q))
-    : DB.inventario.filter(i=>i.pz>0);
+    ? DB.inventario.filter(i=>i.pz>0 && i.sucursal===sucPV && (i.codigo+' '+i.descripcion+' '+(i.medida||'')).toLowerCase().includes(q))
+    : DB.inventario.filter(i=>i.pz>0 && i.sucursal===sucPV);
   // Filtrar rines
   const rines = q
-    ? DB.rines.filter(i=>i.pz>0 && (i.codigo+' '+(i.marca||'')+' '+(i.medida_rin||'')+' '+(i.ancho||'')+' '+(i.barrenacion||'')).toLowerCase().includes(q))
-    : DB.rines.filter(i=>i.pz>0);
+    ? DB.rines.filter(i=>i.pz>0 && i.sucursal===sucPV && (i.codigo+' '+(i.marca||'')+' '+(i.medida_rin||'')+' '+(i.ancho||'')+' '+(i.barrenacion||'')).toLowerCase().includes(q))
+    : DB.rines.filter(i=>i.pz>0 && i.sucursal===sucPV);
 
   // Grupo llantas
   if(llantas.length) {
@@ -3333,7 +3564,7 @@ function recalcTotals() {
 }
 
 function saveSale() {
-  const vale=document.getElementById('pv-vale').value.trim()||generarFolio();
+  let vale=document.getElementById('pv-vale').value.trim()||generarFolio();
   const vendedor=document.getElementById('pv-vendedor').value;
   const fecha=document.getElementById('pv-fecha').value;
   const rows=getProductRows().filter(r=>r.precio>0||r.desc);
@@ -3344,16 +3575,28 @@ function saveSale() {
   const pays=getPaymentRows();
   if(!pays.length){showAlert('sale-alert','error','Agrega al menos un método de pago');return;}
   // Declarar suc AQUÍ para que esté disponible en el stock check
-  const suc = usuarioActivo?.sucursal || document.getElementById('inv-suc-selector')?.value || DB.sucursales[0]?.id;
-  // Validar stock suficiente antes de registrar
+  const suc = sucursalActivaPV();
+  if(!suc){showAlert('sale-alert','error','No hay una sucursal activa');return;}
+  if(getCorteCerrado(fecha,suc)){showAlert('sale-alert','error','🔒 El corte de caja de esa fecha y sucursal ya está cerrado. Reábrelo o elige otra fecha.');return;}
+  if(DB.ventas.some(v=>v.sucursal===suc && v.vale===vale)||DB.apartados.some(a=>a.sucursal===suc && a.folio===vale && a.estado!=='cancelado')){showAlert('sale-alert','error','Ya existe un documento con el folio '+vale+' en esta sucursal. Genera un folio nuevo.');return;}
+  // Validar stock suficiente antes de registrar, agrupando líneas repetidas
+  // del mismo producto (antes cada línea se validaba por separado y se podía
+  // vender más piezas de las disponibles).
   const stockErrors = [];
+  const requeridos = new Map();
   rows.forEach(r => {
-    if (!r.codigo) return;
-    const inv = r.tipo === 'rin' ? DB.rines : DB.inventario;
-    const item = inv.find(i => i.codigo === r.codigo && i.sucursal === (r.suc || suc));
-    if (!item) return; // producto manual, no del inventario
-    if (item.pz < r.pz) stockErrors.push(`"${r.desc}": disponible ${item.pz}, solicitado ${r.pz}`);
+    if(r.pz<=0){stockErrors.push(`"${r.desc||r.codigo}": la cantidad debe ser mayor a cero`);return;}
+    if (!r.codigo || !r.suc) return; // producto manual sin vínculo a inventario
+    if (r.suc !== suc) { stockErrors.push(`"${r.desc}": pertenece a otra sucursal. Cambia a esa sucursal en Inventario → Inv. Sucursal o vuelve a seleccionarlo.`); return; }
+    const tipo = normalizarTipoProducto(r.tipo);
+    const inv = motor().invDe(DB, tipo);
+    const item = inv.find(i => i.codigo === r.codigo && i.sucursal === suc);
+    if (!item) { stockErrors.push(`"${r.desc}": ya no existe en el inventario de la sucursal`); return; }
+    const k = tipo+'|'+r.codigo;
+    const acc = requeridos.get(k) || { item, desc:r.desc, total:0 };
+    acc.total += r.pz; requeridos.set(k, acc);
   });
+  requeridos.forEach(acc=>{ if(acc.item.pz < acc.total) stockErrors.push(`"${acc.desc}": disponible ${acc.item.pz}, solicitado ${acc.total}`); });
   if (stockErrors.length) {
     showAlert('sale-alert','error','⚠️ Stock insuficiente:\n' + stockErrors.join('\n'));
     return;
@@ -3373,10 +3616,15 @@ function saveSale() {
   const precioTotal=Math.max(0,subtotal-cambioTotal+cardSurcharge);
   const utilidad=precioTotal-subtotalCosto-comisionTarjeta-taxi-cardSurcharge;
   const comisionVendedor=utilidad>0?(utilidad*(DB.config.comisionPct||0)/100):0;
+  const pagadoTotal=pays.reduce((a,p)=>a+(p.monto||0),0);
+  if(Math.abs(pagadoTotal-precioTotal)>0.5){
+    showAlert('sale-alert','error','⚠️ El total pagado ('+fmt(pagadoTotal)+') no coincide con el total a cobrar ('+fmt(precioTotal)+'). Ajusta los montos de pago.');
+    return;
+  }
   const now=new Date();
   const venta={
-    id:genUID(), uid:genUID(), vale, vendedor, fecha,
-    hora:now.toTimeString().slice(0,5),
+    id:genUID(), uid:genUID(), vale, vendedor, fecha, creadoEn:now.toISOString(),
+    hora:horaLocal(now),
     sucursal:suc,
     productos:rows, servicios:srvRows,
     subtotal, subtotalProds, subtotalSrv, subtotalCosto,
@@ -3393,39 +3641,29 @@ function saveSale() {
     cancelada:false,
   };
   DB.ventas.push(venta);
-  // Descontar inventario según tipo
-  rows.forEach(r=>{
-    if(!r.codigo) return;
-    if(r.tipo==='rin') {
-      const idx=DB.rines.findIndex(i=>i.codigo===r.codigo&&i.sucursal===suc);
-      if(idx>=0) DB.rines[idx].pz=Math.max(0,DB.rines[idx].pz-r.pz);
-    } else {
-      const idx=DB.inventario.findIndex(i=>i.codigo===r.codigo&&i.sucursal===suc);
-      if(idx>=0) DB.inventario[idx].pz=Math.max(0,DB.inventario[idx].pz-r.pz);
-    }
-  });
-  // Agregar mercancía a cambio al inventario correspondiente
-  cambioRows_.forEach(cr=>{
+  // El inventario se mueve SIEMPRE a través del kardex: cada salida/entrada
+  // queda como evento inmutable, sin recortar a cero y con id idempotente.
+  const eventosVenta=PWEngine.eventosDeVenta(venta);
+  const eventosCambio=[];
+  cambioRows_.forEach((cr,i)=>{
     if(!cr.addToInv) return;
     const codigo='CAM-'+Date.now()+'-'+Math.random().toString(36).slice(2,5).toUpperCase();
-    if(cr.tipo==='rines') {
-      DB.rines.push({
-        id:'', sucursal:suc, codigo,
-        estado:cr.estado,
-        medida_rin:cr.medida_rin||'',
-        ancho:cr.ancho||'',
-        barrenacion:cr.barrenacion||'',
-        offset:cr.offset||'',
-        centro:'',
-        material:'',
-        marca:cr.marca||cr.desc,
-        pz:cr.cant, costo:0, precio:cr.valor,
-      });
-    } else {
-      DB.inventario.push({id:'',sucursal:suc,codigo,descripcion:cr.desc,medida:'',estado:cr.estado,pz:cr.cant,costo:0,precio:cr.valor});
-    }
-    addHistorial({tipo:'entrada',folio:vale,descripcion:`Recibido a cambio (${cr.tipo==='rines'?'Rin':'Llanta'}) en venta ${vale}: ${cr.desc}`,sucursal:suc,usuario:getCurrentUserName(),monto:cr.valor});
+    const tipoProd=normalizarTipoProducto(cr.tipo);
+    const producto=tipoProd==='rines' ? {
+      id:'', sucursal:suc, codigo, estado:cr.estado,
+      medida_rin:cr.medida_rin||'', ancho:cr.ancho||'', barrenacion:cr.barrenacion||'',
+      offset:cr.offset||'', centro:'', material:'', marca:cr.marca||cr.desc,
+      pz:0, costo:0, precio:cr.valor,
+    } : {id:'',sucursal:suc,codigo,descripcion:cr.desc,medida:'',estado:cr.estado,costo:0,precio:cr.valor};
+    eventosCambio.push({
+      id:'cambio:'+venta.uid+':'+i, fecha:venta.fecha, hora:venta.hora, creadoEn:venta.creadoEn,
+      tipo:'cambio_entrada', tipoProducto:tipoProd, codigo, delta:cr.cant, sucursal:suc,
+      refId:venta.uid, refFolio:vale, descripcion:`Recibido a cambio en venta ${vale}: ${cr.desc}`,
+      producto,
+    });
+    addHistorial({tipo:'entrada',folio:vale,descripcion:`Recibido a cambio (${tipoProd==='rines'?'Rin':'Llanta'}) en venta ${vale}: ${cr.desc}`,sucursal:suc,usuario:getCurrentUserName(),monto:cr.valor});
   });
+  registrarEventos([...eventosVenta,...eventosCambio]);
   // Historial
   addHistorial({tipo:'venta',folio:vale,descripcion:`Venta ${vale} — ${rows.map(r=>r.desc).join(', ')}`,sucursal:suc,usuario:getCurrentUserName(),monto:precioTotal,ventaId:venta.id});
   saveToStorage();
@@ -3570,15 +3808,22 @@ function saveApartado() {
   if(!anticipo||anticipo<=0){errEl.textContent='Ingresa el monto del anticipo';return;}
   if(!metodoAnticipo){errEl.textContent='Selecciona el método de pago del anticipo';return;}
   if(anticipo>aptTotalVenta){errEl.textContent='El anticipo no puede ser mayor al total';return;}
-  // Validar stock antes de apartar
+  // Validar stock antes de apartar (agregando líneas del mismo producto)
+  const suc = sucursalActivaPV();
   const aptStockErrors = [];
+  const aptReq = new Map();
   getProductRows().filter(r=>r.precio>0||r.desc).forEach(r => {
-    if (!r.codigo) return;
-    const inv = r.tipo === 'rin' ? DB.rines : DB.inventario;
-    const item = inv.find(i => i.codigo === r.codigo && i.sucursal === (r.suc || (usuarioActivo?.sucursal || DB.sucursales[0]?.id)));
-    if (!item) return;
-    if (item.pz < r.pz) aptStockErrors.push(`"${r.desc}": disponible ${item.pz}, solicitado ${r.pz}`);
+    if (r.pz<=0) { aptStockErrors.push(`"${r.desc||r.codigo}": cantidad inválida`); return; }
+    if (!r.codigo || !r.suc) return;
+    if (r.suc !== suc) { aptStockErrors.push(`"${r.desc}": pertenece a otra sucursal`); return; }
+    const tipo = normalizarTipoProducto(r.tipo);
+    const inv = motor().invDe(DB, tipo);
+    const item = inv.find(i => i.codigo === r.codigo && i.sucursal === suc);
+    if (!item) { aptStockErrors.push(`"${r.desc}": no existe en el inventario de la sucursal`); return; }
+    const k=tipo+'|'+r.codigo; const acc=aptReq.get(k)||{item,desc:r.desc,total:0};
+    acc.total+=r.pz; aptReq.set(k,acc);
   });
+  aptReq.forEach(acc=>{ if(acc.item.pz<acc.total) aptStockErrors.push(`"${acc.desc}": disponible ${acc.item.pz}, solicitado ${acc.total}`); });
   if (aptStockErrors.length) {
     errEl.textContent = '⚠️ Stock insuficiente: ' + aptStockErrors.join(' | ');
     return;
@@ -3590,13 +3835,15 @@ function saveApartado() {
   const folio=document.getElementById('pv-vale').value.trim()||generarFolio();
   const vendedor=document.getElementById('pv-vendedor').value;
   const fecha=document.getElementById('pv-fecha').value;
-  const suc = usuarioActivo?.sucursal || document.getElementById('inv-suc-selector')?.value || DB.sucursales[0]?.id;
+  if(!fecha){errEl.textContent='Selecciona la fecha del apartado';return;}
+  if(getCorteCerrado(fecha,suc)){errEl.textContent='🔒 El corte de caja de esa fecha y sucursal ya está cerrado.';return;}
+  if(DB.ventas.some(v=>v.sucursal===suc&&v.vale===folio)||DB.apartados.some(a=>a.sucursal===suc&&a.folio===folio)){errEl.textContent='Ya existe un documento con ese folio en la sucursal. Genera uno nuevo.';return;}
   const saldo=aptTotalVenta-anticipo;
   const now=new Date();
 
   const apartado={
-    id:genUID(), uid:genUID(), folio, fecha,
-    hora:now.toTimeString().slice(0,5),
+    id:genUID(), uid:genUID(), folio, fecha, creadoEn:now.toISOString(),
+    hora:horaLocal(now),
     cliente, tel, vendedor, sucursal:suc,
     productos:rows, servicios:srvRows, cambioItems:cambioRows_,
     totalVenta:aptTotalVenta, anticipo, saldo,
@@ -3605,12 +3852,8 @@ function saveApartado() {
     pagos:[{fecha,metodo:metodoAnticipo,monto:anticipo,nota:'Anticipo inicial'}],
   };
   DB.apartados.push(apartado);
-  // Descontar inventario aunque sea apartado
-  rows.forEach(r=>{
-    if(!r.codigo) return;
-    if(r.tipo==='rin'){const idx=DB.rines.findIndex(i=>i.codigo===r.codigo&&i.sucursal===suc);if(idx>=0)DB.rines[idx].pz=Math.max(0,DB.rines[idx].pz-r.pz);}
-    else{const idx=DB.inventario.findIndex(i=>i.codigo===r.codigo&&i.sucursal===suc);if(idx>=0)DB.inventario[idx].pz=Math.max(0,DB.inventario[idx].pz-r.pz);}
-  });
+  // El apartado reserva/descuenta inventario mediante eventos de kardex.
+  registrarEventos(PWEngine.eventosDeApartado(apartado));
   addHistorial({tipo:'entrada',folio,descripcion:`Apartado ${folio} — Cliente: ${cliente} | Anticipo: ${fmt(anticipo)} | Saldo: ${fmt(saldo)}`,sucursal:suc,usuario:getCurrentUserName(),monto:anticipo});
   saveToStorage();
   closeModal('modalApartado');
@@ -3677,17 +3920,19 @@ function calcSaldoLiquidar() {
 
 function saveLiquidacion() {
   const a=DB.apartados.find(x=>String(x.id)===String(aptLiquidarId)); if(!a) return;
+  if(a.estado!=='activo'){alert('Este apartado ya no está activo (liquidado o cancelado).');return;}
   const monto=parseFloat(document.getElementById('liq-monto').value)||0;
   const metodo=document.getElementById('liq-metodo').value;
   const notas=document.getElementById('liq-notas').value;
   if(!monto||monto<=0){alert('Ingresa el monto a pagar');return;}
   if(!metodo){alert('Selecciona el método de pago');return;}
-  if(monto>a.saldo+0.01){if(!confirm(`El monto ($${monto}) es mayor al saldo ($${a.saldo.toFixed(2)}). ¿Continuar?`))return;}
+  if(monto>a.saldo+0.01){alert(`El monto ($${monto}) es mayor al saldo pendiente ($${a.saldo.toFixed(2)}).`);return;}
 
-  const today=new Date().toISOString().slice(0,10);
+  const today=fechaLocal();
   const now=new Date();
+  if(getCorteCerrado(today,a.sucursal)){alert('🔒 El corte de caja de hoy ya está cerrado; no se pueden registrar abonos.');return;}
   a.pagos=a.pagos||[];
-  a.pagos.push({fecha:today,metodo,monto,nota:notas});
+  a.pagos.push({fecha:today,hora:horaLocal(now),metodo,monto,nota:notas});
   a.anticipo+=monto;
   a.saldo=Math.max(0,a.saldo-monto);
 
@@ -3714,16 +3959,16 @@ function saveLiquidacion() {
     const comisionVendedor=utilidad>0?(utilidad*(DB.config.comisionPct||0)/100):0;
 
     const venta={
-      id:genUID(),
+      id:genUID(), uid:genUID(),
       vale:a.folio,
       vendedor:a.vendedor||'',
-      fecha:today,
-      hora:now.toTimeString().slice(0,5),
+      fecha:today, creadoEn:now.toISOString(),
+      hora:horaLocal(now),
       sucursal:a.sucursal,
       productos:a.productos||[],
       servicios:a.servicios||[],
       subtotal, subtotalProds, subtotalSrv, subtotalCosto,
-      cambio:0, cambioDesc:'', cambioItems:[],
+      cambio:a.cambioTotal||0, cambioDesc:a.cambioDesc||'', cambioItems:a.cambioItems||[],
       taxi:taxi_apt, usaTaxi:taxi_apt>0,
       metodosPago:todosMetodos,
       metodoPago:todosMetodos.map(p=>p.metodo).join(' + '),
@@ -3755,17 +4000,16 @@ function saveLiquidacion() {
 }
 
 function cancelarApartado(id) {
-  if(!confirm('¿Cancelar este apartado? El inventario se restaurará.'))return;
   const a=DB.apartados.find(x=>String(x.id)===String(id)); if(!a) return;
+  if(a.estado!=='activo'){alert('Solo se pueden cancelar apartados activos.');return;}
+  if(!confirm('¿Cancelar este apartado? El inventario se restaurará.'))return;
   a.estado='cancelado';
   a.canceladoPor = getCurrentUserName();
-  a.fechaCancelacion = new Date().toISOString().slice(0,10);
-  // Restaurar inventario
-  (a.productos||[]).forEach(r=>{
-    if(!r.codigo)return;
-    if(r.tipo==='rin'){const idx=DB.rines.findIndex(i=>i.codigo===r.codigo&&i.sucursal===a.sucursal);if(idx>=0)DB.rines[idx].pz+=r.pz;}
-    else{const idx=DB.inventario.findIndex(i=>i.codigo===r.codigo&&i.sucursal===a.sucursal);if(idx>=0)DB.inventario[idx].pz+=r.pz;}
-  });
+  const ahora=new Date();
+  a.fechaCancelacion = fechaLocal(ahora);
+  a.horaCancelacion = horaLocal(ahora);
+  // Restaurar inventario con eventos de reverso (idempotentes).
+  registrarEventos(PWEngine.eventosDeApartado(a).filter(e=>e.tipo==='cancelacion_apartado'));
   addHistorial({tipo:'cancelacion',folio:a.folio,descripcion:`Cancelación de apartado ${a.folio} — ${a.cliente}`,sucursal:a.sucursal,usuario:getCurrentUserName(),monto:0});
   saveToStorage();renderApartados();
 }
@@ -3901,7 +4145,7 @@ Esta acción no se puede deshacer.`)) return;
 // HISTORIAL DEL DÍA
 // ══════════════════════════════════════════════════════════════
 function renderHistorial() {
-  const fecha=document.getElementById('historial-fecha')?.value||new Date().toISOString().slice(0,10);
+  const fecha=document.getElementById('historial-fecha')?.value||fechaLocal();
   const suc=document.getElementById('historial-suc')?.value||'';
   const ventas=DB.ventas.filter(v=>(!fecha||v.fecha===fecha)&&(!suc||v.sucursal===suc));
   const gastosDia=DB.gastos.filter(g=>(!fecha||g.fecha===fecha)&&(!suc||g.sucursal===suc));
@@ -4015,8 +4259,8 @@ let repCharts={};
 
 function setRepPeriod(period) {
   const today = new Date();
-  const fmt0 = d => d.toISOString().slice(0,10);
-  const fmtM = d => d.toISOString().slice(0,7);
+  const fmt0 = d => fechaLocal(d);
+  const fmtM = d => mesLocal(d);
   const desdeEl = document.getElementById('rep-desde');
   const hastaEl = document.getElementById('rep-hasta');
   const mesEl   = document.getElementById('rep-mes');
@@ -4063,7 +4307,7 @@ function renderReportes() {
     if(desde) return fecha >= desde;
     if(hasta) return fecha <= hasta;
     // Default: this month
-    return fecha.startsWith(new Date().toISOString().slice(0,7));
+    return fecha.startsWith(mesLocal());
   }
   // For charts/stats: use full period. For table: apply day filter if set
   const ventas=DB.ventas.filter(v=>v.fecha&&enPeriodo(v.fecha)&&(!suc||v.sucursal===suc)&&(!vendFiltro||v.vendedor===vendFiltro)&&!v.cancelada);
@@ -4241,8 +4485,11 @@ function renderReportes() {
       if(marcaEntries.length) textos.push(`La marca dominante fue <strong>${esc(marcaEntries[0][0])}</strong> con ${marcaEntries[0][1].pz} piezas (${(marcaEntries[0][1].pz/totalPzPeriodo*100).toFixed(0)}% del total).`);
       // Mejor dia
       if(mejorDia) textos.push(`El mejor dia de ventas fue <strong>${mejorDia}</strong> con <strong>${fmt(ventasPorDia[mejorDia])}</strong> en un solo dia.`);
-      // Vendedor top
-      const vendTop = Object.entries(vendMap||{}).sort((a,b)=>b[1].total-a[1].total)[0];
+      // Vendedor top (se calcula aquí porque vendMap se declara más abajo;
+      // antes se lanzaba ReferenceError: Cannot access 'vendMap' before initialization)
+      const vendTopMap={};
+      ventas.forEach(v=>{ const vd=v.vendedor||'(sin vendedor)'; if(!vendTopMap[vd]) vendTopMap[vd]={ventas:0,total:0}; vendTopMap[vd].ventas++; vendTopMap[vd].total+=(v.precioTotal||0); });
+      const vendTop = Object.entries(vendTopMap).sort((a,b)=>b[1].total-a[1].total)[0];
       if(vendTop && vendTop[0] !== '(sin vendedor)') textos.push(`El vendedor con mayor volumen fue <strong>${esc(vendTop[0])}</strong> con ${fmt(vendTop[1].total)} en ${vendTop[1].ventas} ventas.`);
       // Metodo de pago dominante
       const metTop = Object.entries(metCount).sort((a,b)=>b[1]-a[1])[0];
@@ -4307,7 +4554,7 @@ function downloadReportCSV(){
   const mes=document.getElementById('rep-mes')?.value||'';
   const diaEsp=document.getElementById('rep-dia-especifico')?.value||'';
   const suc=document.getElementById('rep-sucursal')?.value||'';
-  let ventas=DB.ventas.filter(v=>(!mes||v.fecha?.startsWith(mes))&&(!suc||v.sucursal===suc));
+  let ventas=DB.ventas.filter(v=>!v.cancelada&&(!mes||v.fecha?.startsWith(mes))&&(!suc||v.sucursal===suc));
   if(diaEsp) ventas=ventas.filter(v=>v.fecha===diaEsp);
   const label=diaEsp||mes||'todos';
   let csv='Vale,Fecha,Sucursal,Vendedor,Método,Subtotal,Com.Tarjeta,Com.Vendedor,Taxi,Utilidad,Total\n';
@@ -4337,9 +4584,9 @@ function downloadReportPDF(){
   const desde=document.getElementById('rep-desde')?.value||'';
   const hasta=document.getElementById('rep-hasta')?.value||'';
   const suc=document.getElementById('rep-sucursal')?.value||'';
-  const periodoLabel=mes||(desde&&hasta?desde+' al '+hasta:desde||hasta||new Date().toISOString().slice(0,7));
+  const periodoLabel=mes||(desde&&hasta?desde+' al '+hasta:desde||hasta||mesLocal());
   const sucLabel=suc?getSucNombre(suc):'Todas las sucursales';
-  function enPer(f){ if(!f)return false; if(mes)return f.startsWith(mes); if(desde&&hasta)return f>=desde&&f<=hasta; if(desde)return f>=desde; if(hasta)return f<=hasta; return f.startsWith(new Date().toISOString().slice(0,7)); }
+  function enPer(f){ if(!f)return false; if(mes)return f.startsWith(mes); if(desde&&hasta)return f>=desde&&f<=hasta; if(desde)return f>=desde; if(hasta)return f<=hasta; return f.startsWith(mesLocal()); }
   const ventas=DB.ventas.filter(v=>v.fecha&&enPer(v.fecha)&&(!suc||v.sucursal===suc)&&!v.cancelada);
   const gastos=DB.gastos.filter(g=>g.fecha&&enPer(g.fecha)&&(!suc||g.sucursal===suc));
   const totalVentas=ventas.reduce((a,v)=>a+(v.precioTotal||0),0);
@@ -4616,6 +4863,7 @@ function buildLoginUserList() {
       </div>
     </button>
   `).join('');
+  if (typeof cloudUpdateLoginEntry === 'function') cloudUpdateLoginEntry();
 }
 
 function selectLoginUser(userId) {
@@ -4692,6 +4940,7 @@ function checkPin() {
       if (gastoSuc) gastoSuc.value = usuarioActivo.sucursal;
     }
     startAutoRefresh();
+    if (typeof cloudEnsureAutoTimer === 'function') { cloudEnsureAutoTimer(); cloudRefreshUI(); }
   } else {
     const errEl = document.getElementById('login-error');
     if (errEl) errEl.textContent = 'PIN incorrecto. Intenta de nuevo.';
@@ -4749,6 +4998,8 @@ function getCurrentUserName() {
 function logout() {
   if (!confirm('¿Cerrar sesión?')) return;
   if (_autoRefreshInterval) { clearInterval(_autoRefreshInterval); _autoRefreshInterval = null; }
+  if (_cloudAutoTimer) { clearInterval(_cloudAutoTimer); _cloudAutoTimer = null; }
+  const eraNube = !!usuarioActivo?.cloud;
   usuarioActivo = null; loginSelectedUser = null;
   pinInput = ''; updatePinDots();
   document.getElementById('login-error').textContent = '';
@@ -4757,6 +5008,7 @@ function logout() {
   document.getElementById('login-step-user').style.display = '';
   buildLoginUserList();
   document.getElementById('login-overlay').style.display = 'flex';
+  if (eraNube) { try { cloudClient()?.signOut(); } catch (e) {} setTimeout(cloudRefreshUI, 200); }
 }
 
 // Keyboard support for PIN
@@ -5238,76 +5490,98 @@ function saveMovMasivo() {
   if (!movMasivoRows.length) { errEl.textContent = 'Agrega al menos un producto'; return; }
 
   const now = new Date();
-  const fecha = now.toISOString().slice(0,10);
-  const hora  = now.toTimeString().slice(0,5);
-  const inv   = movMasivoTipo === 'rines' ? DB.rines : DB.inventario;
-  const isRin = movMasivoTipo === 'rines';
+  const fecha = fechaLocal(now);
+  const hora  = horaLocal(now);
+  const tipoProd = normalizarTipoProducto(movMasivoTipo);
+  const inv   = motor().invDe(DB, tipoProd);
+  const isRin = tipoProd === 'rines';
   const errors = [];
   const processed = [];
+  const planes = [];
+  const reqSalida = new Map(), reqTraspaso = new Map();
 
+  // ── 1) VALIDAR TODO antes de tocar el inventario (operación atómica) ──
   movMasivoRows.forEach(id => {
     const cant = parseInt(document.getElementById(`mmrow-cant-${id}`)?.value) || 0;
     if (!cant || cant < 1) { errors.push(`Producto #${id}: cantidad inválida`); return; }
     const nota = document.getElementById(`mmrow-nota-${id}`)?.value || '';
-
-    if (movMasivoOp === 'entrada') {
-      // Select existing product and add quantity
-      const selEl = document.getElementById(`mmrow-select-${id}`);
-      if (!selEl?.value) { errors.push(`Fila #${id}: selecciona un producto del inventario`); return; }
-      const [codigo, prodSuc] = selEl.value.split('|');
-      const idx = inv.findIndex(i => i.codigo === codigo && i.sucursal === prodSuc);
-      if (idx < 0) { errors.push(`Fila #${id}: producto no encontrado`); return; }
-
-      // Sum quantity
-      inv[idx].pz += cant;
-
-      // Optionally update cost and/or price if provided
-      const nuevoCosto  = parseFloat(document.getElementById(`mmrow-costo-${id}`)?.value);
-      const nuevoPrecio = parseFloat(document.getElementById(`mmrow-precio-${id}`)?.value);
-      if (!isNaN(nuevoCosto)  && nuevoCosto  > 0) inv[idx].costo  = nuevoCosto;
-      if (!isNaN(nuevoPrecio) && nuevoPrecio > 0) inv[idx].precio = nuevoPrecio;
-
-      const desc = isRin
-        ? `${inv[idx].codigo} ${inv[idx].marca||''} ${inv[idx].medida_rin||''}"`
-        : `${inv[idx].codigo} ${inv[idx].descripcion||''} ${inv[idx].medida||''}`;
-      processed.push({ desc, cant });
-      addHistorial({
-        tipo:'entrada',
-        folio: referencia||'',
-        descripcion: `Entrada (${proveedor}): ${desc} +${cant} pz. Stock: ${inv[idx].pz-cant} → ${inv[idx].pz}${nota?' — '+nota:''}`,
-        sucursal: prodSuc,
-        usuario: getCurrentUserName(),
-        monto: (nuevoCosto||inv[idx].costo) * cant
-      });
-
-    } else if (movMasivoOp === 'salida') {
-      const selEl = document.getElementById(`mmrow-select-${id}`); if (!selEl?.value) { errors.push(`Producto #${id}: no seleccionado`); return; }
-      const [codigo, prodSuc] = selEl.value.split('|');
-      const idx = inv.findIndex(i => i.codigo === codigo && i.sucursal === prodSuc);
-      if (idx < 0) { errors.push(`Producto #${id}: no encontrado`); return; }
-      if (inv[idx].pz < cant) { errors.push(`Producto #${id}: stock insuficiente (disponible: ${inv[idx].pz})`); return; }
-      inv[idx].pz = Math.max(0, inv[idx].pz - cant);
-      const desc = isRin ? `${inv[idx].codigo} ${inv[idx].marca||''} ${inv[idx].medida_rin||''}` : `${inv[idx].codigo} ${inv[idx].descripcion||''}`;
-      processed.push({ desc, cant });
-      addHistorial({ tipo:'salida', folio:referencia||'', descripcion:`Salida: ${desc} x${cant}${nota?' — '+nota:''}${referencia?' ('+referencia+')':''}`, sucursal:sucId, usuario:getCurrentUserName(), monto:0 });
-
-    } else if (movMasivoOp === 'traspaso') {
-      const selEl = document.getElementById(`mmrow-select-${id}`); if (!selEl?.value) { errors.push(`Producto #${id}: no seleccionado`); return; }
-      const [codigo, prodSuc] = selEl.value.split('|');
-      const idxOrigen = inv.findIndex(i => i.codigo === codigo && i.sucursal === prodSuc);
-      if (idxOrigen < 0) { errors.push(`Producto #${id}: no encontrado`); return; }
-      if (inv[idxOrigen].pz < cant) { errors.push(`Producto #${id}: stock insuficiente (disponible: ${inv[idxOrigen].pz})`); return; }
-      inv[idxOrigen].pz -= cant;
-      const idxDest = inv.findIndex(i => i.codigo === codigo && i.sucursal === destId);
-      if (idxDest >= 0) { inv[idxDest].pz += cant; }
-      else { inv.push({ ...inv[idxOrigen], sucursal:destId, pz:cant }); }
-      const desc = isRin ? `${inv[idxOrigen].codigo} ${inv[idxOrigen].marca||''} ${inv[idxOrigen].medida_rin||''}` : `${inv[idxOrigen].codigo} ${inv[idxOrigen].descripcion||''}`;
-      processed.push({ desc, cant });
-      addHistorial({ tipo:'traspaso', folio:referencia||'', descripcion:`Traspaso x${cant} ${desc}: ${getSucNombre(sucId)} → ${getSucNombre(destId)}${nota?' — '+nota:''}`, sucursal:sucId, usuario:getCurrentUserName(), monto:0 });
-      addHistorial({ tipo:'traspaso', folio:referencia||'', descripcion:`Traspaso x${cant} ${desc}: ${getSucNombre(sucId)} → ${getSucNombre(destId)}${nota?' — '+nota:''}`, sucursal:destId, usuario:getCurrentUserName(), monto:0 });
+    const selEl = document.getElementById(`mmrow-select-${id}`);
+    if (!selEl?.value) { errors.push(`Fila #${id}: selecciona un producto del inventario`); return; }
+    const sep = selEl.value.lastIndexOf('|');
+    const codigo = selEl.value.slice(0, sep), prodSuc = selEl.value.slice(sep + 1);
+    const idx = inv.findIndex(i => i.codigo === codigo && i.sucursal === prodSuc);
+    if (idx < 0) { errors.push(`Fila #${id}: producto no encontrado`); return; }
+    if ((movMasivoOp === 'entrada' || movMasivoOp === 'salida' || movMasivoOp === 'traspaso') && prodSuc !== sucId) {
+      errors.push(`Fila #${id}: el producto pertenece a otra sucursal`); return;
+    }
+    planes.push({ rowId:id, cant, nota, idx, codigo, prodSuc });
+    if (movMasivoOp === 'salida' || movMasivoOp === 'traspaso') {
+      const req = movMasivoOp === 'salida' ? reqSalida : reqTraspaso;
+      const acc = req.get(codigo + '|' + prodSuc) || { idx, total:0, rowId:id };
+      acc.total += cant; req.set(codigo + '|' + prodSuc, acc);
     }
   });
+  const validarRequeridos = (req) => req.forEach(acc => {
+    const item = inv[acc.idx];
+    if (item.pz < acc.total) errors.push(`Fila #${acc.rowId}: stock insuficiente para ${acc.total} pz (disponible: ${item.pz})`);
+  });
+  if (movMasivoOp === 'salida') validarRequeridos(reqSalida);
+  if (movMasivoOp === 'traspaso') validarRequeridos(reqTraspaso);
 
+  if (errors.length) { errEl.textContent = errors.join(' | '); return; }
+
+  // ── 2) APLICAR mediante eventos de kardex ──
+  const batchId = genUID();
+  const ahoraISO = now.toISOString();
+  planes.forEach((p, i) => {
+    const item = inv[p.idx];
+    const desc = isRin
+      ? `${item.codigo} ${item.marca||''} ${item.medida_rin||''}"`
+      : `${item.codigo} ${item.descripcion||''} ${item.medida||''}`;
+    if (movMasivoOp === 'entrada') {
+      const nuevoCosto  = parseFloat(document.getElementById(`mmrow-costo-${p.rowId}`)?.value);
+      const nuevoPrecio = parseFloat(document.getElementById(`mmrow-precio-${p.rowId}`)?.value);
+      const evId = 'mov:' + batchId + ':' + i;
+      const res = registrarEvento({
+        id:evId, tipo:'entrada', tipoProducto:tipoProd, codigo:item.codigo, delta:p.cant,
+        sucursal:p.prodSuc, fecha, hora, creadoEn:ahoraISO, refFolio:referencia||'',
+        descripcion:`Entrada (${proveedor}): ${desc} +${p.cant} pz${p.nota?' — '+p.nota:''}`,
+        costo:(!isNaN(nuevoCosto)&&nuevoCosto>0)?nuevoCosto:item.costo,
+      });
+      if (!res.aplicado) { errors.push(`Fila #${p.rowId}: no se pudo aplicar el movimiento`); return; }
+      if (!isNaN(nuevoCosto)  && nuevoCosto  > 0) item.costo  = nuevoCosto;
+      if (!isNaN(nuevoPrecio) && nuevoPrecio > 0) item.precio = nuevoPrecio;
+      processed.push({ desc, cant:p.cant });
+      addHistorial({
+        tipo:'entrada', folio: referencia||'',
+        descripcion: `Entrada (${proveedor}): ${desc} +${p.cant} pz. Stock: ${res.stockAntes} → ${res.stockDespues}${p.nota?' — '+p.nota:''}`,
+        sucursal: p.prodSuc, usuario: getCurrentUserName(),
+        monto: (nuevoCosto>0?nuevoCosto:item.costo) * p.cant,
+      });
+    } else if (movMasivoOp === 'salida') {
+      const evId = 'mov:' + batchId + ':' + i;
+      const res = registrarEvento({
+        id:evId, tipo:'salida', tipoProducto:tipoProd, codigo:item.codigo, delta:-p.cant,
+        sucursal:p.prodSuc, fecha, hora, creadoEn:ahoraISO, refFolio:referencia||'',
+        descripcion:`Salida: ${desc} x${p.cant}${p.nota?' — '+p.nota:''}${referencia?' ('+referencia+')':''}`,
+      });
+      if (!res.aplicado) { errors.push(`Fila #${p.rowId}: no se pudo aplicar el movimiento`); return; }
+      processed.push({ desc, cant:p.cant });
+      addHistorial({ tipo:'salida', folio:referencia||'', descripcion:`Salida: ${desc} x${p.cant}${p.nota?' — '+p.nota:''}${referencia?' ('+referencia+')':''}`, sucursal:p.prodSuc, usuario:getCurrentUserName(), monto:0 });
+    } else if (movMasivoOp === 'traspaso') {
+      const tid = 'TRP-' + genUID();
+      const res = registrarEventos(motor().eventosDeTraspaso({
+        traspasoId:tid, tipoProducto:tipoProd, codigo:item.codigo, cantidad:p.cant,
+        origen:sucId, destino:destId, fecha, hora, creadoEn:ahoraISO, folio:referencia||'',
+        motivo:p.nota||'Traspaso masivo', origenNombre:getSucNombre(sucId), destinoNombre:getSucNombre(destId),
+        producto:motor().clonar(item), costo:item.costo, usuario:getCurrentUserName(),
+      }));
+      if (!res.aplicados.length) { errors.push(`Fila #${p.rowId}: no se pudo aplicar el traspaso`); return; }
+      processed.push({ desc, cant:p.cant });
+      addHistorial({ tipo:'traspaso', folio:referencia||'', descripcion:`Traspaso x${p.cant} ${desc}: ${getSucNombre(sucId)} → ${getSucNombre(destId)}${p.nota?' — '+p.nota:''}`, sucursal:sucId, usuario:getCurrentUserName(), monto:0 });
+      addHistorial({ tipo:'traspaso', folio:referencia||'', descripcion:`Traspaso x${p.cant} ${desc}: ${getSucNombre(sucId)} → ${getSucNombre(destId)}${p.nota?' — '+p.nota:''}`, sucursal:destId, usuario:getCurrentUserName(), monto:0 });
+    }
+  });
   if (errors.length) { errEl.textContent = errors.join(' | '); return; }
 
   saveToStorage();
@@ -5403,6 +5677,14 @@ function saveEditProduct() {
   if (!document.getElementById('edit-prod-codigo').value.trim()) autoGenerarCodigoModalForce('llanta');
   const codigo = document.getElementById('edit-prod-codigo').value.trim();
   if (!codigo) { alert('El código es obligatorio'); document.getElementById('edit-prod-codigo').focus(); return; }
+  if (!isNew) {
+    const orig = DB.inventario[idx];
+    if (!orig) { alert('Producto no encontrado'); return; }
+    if (orig.codigo !== codigo || orig.sucursal !== sucursal || (orig.tipo||'') !== (tipo||'')) {
+      alert('Para cambiar el código, la sucursal o el tipo de un producto existente, elimínalo y créalo de nuevo. Así el kardex no pierde trazabilidad.');
+      return;
+    }
+  }
 
   // Duplicate check for new products
   if (isNew) {
@@ -5410,7 +5692,7 @@ function saveEditProduct() {
     if (dup) {
       if (!confirm(`Ya existe un producto con código "${codigo}" en esta sucursal.\n¿Sumar ${pz} piezas y actualizar precios?`)) return;
       const dupIdx = DB.inventario.indexOf(dup);
-      DB.inventario[dupIdx].pz    += pz;
+      if (pz) registrarAjusteProducto('llantas',dup,pz,`Recepción: ${codigo} — ${descripcion} +${pz} pz (${proveedor||'—'})`,'entrada');
       DB.inventario[dupIdx].costo  = costo;
       DB.inventario[dupIdx].precio = precio;
       if (proveedor) DB.inventario[dupIdx].proveedor = proveedor;
@@ -5432,8 +5714,16 @@ function saveEditProduct() {
     pz, costo, precio,
   };
 
-  if (isNew) { DB.inventario.push(prod); }
-  else { DB.inventario[idx] = prod; }
+  if (isNew) {
+    // Se inserta en 0 y el alta se registra como evento de entrada.
+    DB.inventario.push({...prod, pz:0});
+    if (pz) registrarAjusteProducto('llantas',prod,pz,`Producto agregado: ${codigo} — ${marca} ${descripcion} ${prod.medida} (${prod.estado}) | Prov: ${proveedor}`,'entrada');
+  } else {
+    const oldPz=Number(DB.inventario[idx].pz)||0;
+    if (oldPz!==pz) registrarAjusteProducto('llantas',prod,pz-oldPz,`Ajuste manual de stock: ${codigo} ${descripcion} ${oldPz} → ${pz} pz`);
+    // El evento ya actualizó la fila existente; se conserva ese saldo y se actualiza el resto de campos.
+    DB.inventario[idx] = {...prod, pz:DB.inventario[idx].pz};
+  }
 
   const desc = `${isNew?'Producto agregado':'Producto editado'}: ${codigo} — ${marca} ${descripcion} ${prod.medida} (${prod.estado})${isNew?' | Prov: '+proveedor:''}`;
   addHistorial({ tipo: isNew?'entrada':'ajuste', folio:'', descripcion: desc, sucursal, usuario:getCurrentUserName(), monto: isNew ? costo*pz : 0 });
@@ -5443,6 +5733,7 @@ function saveEditProduct() {
 function deleteProduct(idx) {
   const p = DB.inventario[idx]; if (!p) return;
   if (!confirm(`¿Eliminar "${p.codigo} – ${p.descripcion}"?\n\nEsta acción NO puede deshacerse y el stock no se puede recuperar.`)) return;
+  if (p.pz) registrarAjusteProducto('llantas',p,-p.pz,`Baja de producto: ${p.codigo} — ${p.descripcion} (${p.pz} pz)`);
   addHistorial({ tipo:'salida', folio:'', descripcion:`Producto eliminado: ${p.codigo} — ${p.descripcion} (${p.pz} pz)`, sucursal:p.sucursal, usuario:getCurrentUserName(), monto:0 });
   DB.inventario = DB.inventario.filter(i => !(i.codigo === p.codigo && i.sucursal === p.sucursal));
   saveToStorage(); renderGlobalInventory();
@@ -5523,13 +5814,21 @@ function saveEditRin() {
   if (!document.getElementById('edit-rin-codigo').value.trim()) autoGenerarCodigoModalForce('rin');
   const codigo = document.getElementById('edit-rin-codigo').value.trim();
   if (!codigo) { alert('El código es obligatorio'); document.getElementById('edit-rin-codigo').focus(); return; }
+  if (!isNew) {
+    const orig = DB.rines[idx];
+    if (!orig) { alert('Rin no encontrado'); return; }
+    if (orig.codigo !== codigo || orig.sucursal !== sucursal) {
+      alert('Para cambiar el código o la sucursal de un rin existente, elimínalo y créalo de nuevo. Así el kardex no pierde trazabilidad.');
+      return;
+    }
+  }
 
   if (isNew) {
     const dup = DB.rines.find(i => i.codigo === codigo && i.sucursal === sucursal);
     if (dup) {
       if (!confirm(`Ya existe un rin con código "${codigo}" en esta sucursal.\n¿Sumar ${pz} piezas y actualizar precios?`)) return;
       const dupIdx = DB.rines.indexOf(dup);
-      DB.rines[dupIdx].pz    += pz;
+      if (pz) registrarAjusteProducto('rines',dup,pz,`Recepción: rin ${codigo} +${pz} pz (${proveedor||'—'})`,'entrada');
       DB.rines[dupIdx].costo  = costo;
       DB.rines[dupIdx].precio = precio;
       if (proveedor) DB.rines[dupIdx].proveedor = proveedor;
@@ -5555,8 +5854,14 @@ function saveEditRin() {
     pz, costo, precio,
   };
 
-  if (isNew) { DB.rines.push(rin); }
-  else { DB.rines[idx] = rin; }
+  if (isNew) {
+    DB.rines.push({...rin, pz:0});
+    if (pz) registrarAjusteProducto('rines',rin,pz,`Rin agregado: ${codigo} — ${marca} ${rin.medida_rin}" ${rin.ancho} ${rin.barrenacion} (${rin.estado}) | Prov: ${proveedor}`,'entrada');
+  } else {
+    const oldPz=Number(DB.rines[idx].pz)||0;
+    if (oldPz!==pz) registrarAjusteProducto('rines',rin,pz-oldPz,`Ajuste manual de stock: rin ${codigo} ${oldPz} → ${pz} pz`);
+    DB.rines[idx] = {...rin, pz:DB.rines[idx].pz};
+  }
 
   const desc = `${isNew?'Rin agregado':'Rin editado'}: ${codigo} — ${marca} ${rin.medida_rin}" ${rin.ancho} ${rin.barrenacion} (${rin.estado})${isNew?' | Prov: '+proveedor:''}`;
   addHistorial({ tipo: isNew?'entrada':'ajuste', folio:'', descripcion: desc, sucursal, usuario:getCurrentUserName(), monto: isNew ? costo*pz : 0 });
@@ -5566,6 +5871,7 @@ function saveEditRin() {
 function deleteRin(idx) {
   const r = DB.rines[idx]; if (!r) return;
   if (!confirm(`¿Eliminar rin "${r.codigo} – ${r.marca} ${r.medida_rin}"?\n\nEsta acción NO puede deshacerse.`)) return;
+  if (r.pz) registrarAjusteProducto('rines',r,-r.pz,`Baja de rin: ${r.codigo} — ${r.marca} ${r.medida_rin}" (${r.pz} pz)`);
   addHistorial({ tipo:'salida', folio:'', descripcion:`Rin eliminado: ${r.codigo} — ${r.marca} ${r.medida_rin}" (${r.pz} pz)`, sucursal:r.sucursal, usuario:getCurrentUserName(), monto:0 });
   DB.rines = DB.rines.filter(i => !(i.codigo === r.codigo && i.sucursal === r.sucursal));
   saveToStorage(); renderRinesInventory();
@@ -5593,7 +5899,7 @@ function showAddProductBtn() {
 // EXPORTAR CORTE DE CAJA A CSV (F)
 // ══════════════════════════════════════════════════════════════
 function downloadInventarioCSV(tipo) {
-  const fecha = new Date().toISOString().slice(0,10);
+  const fecha = fechaLocal();
 
   if (tipo === 'llantas') {
     const suc   = document.getElementById('inv-global-filter-suc')?.value   || '';
@@ -5607,11 +5913,13 @@ function downloadInventarioCSV(tipo) {
       const mQ    = !q    || (i.codigo + i.descripcion + (i.medida||'')).toLowerCase().includes(q);
       return mSuc && mEst && mDisp && mQ;
     });
-    let csv = 'ID,Sucursal,Codigo,Estado,Descripcion,Medida,Piezas,Costo,Precio,Utilidad\n';
+    // Formato "largo": una fila por producto+sucursal. Es el mismo formato que
+    // readCSVFile() sabe importar, por lo que el archivo se puede volver a cargar.
+    let csv = 'ID,Sucursal,Codigo,Estado,Descripcion,Marca,Medida,Pz,Costo,Precio\n';
     items.forEach(i => {
-      csv += `"${i.id||''}","${getSucNombre(i.sucursal)}","${i.codigo}","${i.estado||''}","${i.descripcion}","${i.medida||''}",${i.pz},${i.costo},${i.precio},${i.precio-i.costo}\n`;
+      csv += csvRow([i.id||'',getSucNombre(i.sucursal),i.codigo,i.estado||'',i.descripcion||'',i.marca||'',i.medida||'',i.pz,i.costo||0,i.precio||0])+'\n';
     });
-    downloadFile(`inventario_llantas_${fecha}.csv`, csv, 'text/csv');
+    downloadFile(`inventario_llantas_${fecha}.csv`, '\uFEFF'+csv, 'text/csv;charset=utf-8');
 
   } else {
     const suc   = document.getElementById('inv-rines-filter-suc')?.value   || '';
@@ -5625,18 +5933,27 @@ function downloadInventarioCSV(tipo) {
       const mQ    = !q    || (i.codigo + (i.marca||'') + (i.medida_rin||'') + (i.barrenacion||'')).toLowerCase().includes(q);
       return mSuc && mEst && mDisp && mQ;
     });
-    let csv = 'ID,Sucursal,Codigo,Estado,Marca,Medida,Ancho,Barrenacion,Offset,CentroBarrenacion,Material,Piezas,Costo,Precio,Utilidad\n';
+    let csv = 'ID,Sucursal,Codigo,Estado,Marca,Medida_Rin,Ancho,Barrenacion,Offset,Centro,Material,Costo,Precio,Pz\n';
     items.forEach(i => {
-      csv += `"${i.id||''}","${getSucNombre(i.sucursal)}","${i.codigo}","${i.estado||''}","${i.marca||''}","${i.medida_rin||''}","${i.ancho||''}","${i.barrenacion||''}","${i.offset||''}","${i.centro||''}","${i.material||''}",${i.pz},${i.costo},${i.precio},${i.precio-i.costo}\n`;
+      csv += csvRow([i.id||'',getSucNombre(i.sucursal),i.codigo,i.estado||'',i.marca||'',i.medida_rin||'',i.ancho||'',i.barrenacion||'',i.offset||'',i.centro||'',i.material||'',i.costo||0,i.precio||0,i.pz])+'\n';
     });
-    downloadFile(`inventario_rines_${fecha}.csv`, csv, 'text/csv');
+    downloadFile(`inventario_rines_${fecha}.csv`, '\uFEFF'+csv, 'text/csv;charset=utf-8');
   }
 }
 
 // ══════════════════════════════════════════════════════════════
 // CARGAR CORTE DE SUCURSAL (importar CSV y aplicar movimientos)
 // ══════════════════════════════════════════════════════════════
-let corteSucursalMovimientos = []; // parsed movements ready for preview
+// ══════════════════════════════════════════════════════════════
+// CARGAR CORTE DE SUCURSAL DESDE CSV (compatibilidad)
+// ══════════════════════════════════════════════════════════════
+// El CSV es un reporte financiero: solo contiene VENTAS, no compras,
+// entradas ni devoluciones. Se mantiene como apoyo, pero el flujo recomendado
+// es el paquete JSON v2 (Exportar para Matriz), que incluye el kardex completo.
+// Los descuentos del CSV usan los MISMOS ids de evento que el JSON de la
+// misma venta, por lo que importar ambos no duplica el descuento.
+let corteSucursalMovimientos = [];
+let _corteSucursalMeta = {};
 
 function leerCorteSucursal(input) {
   if (!input.files[0]) return;
@@ -5649,74 +5966,106 @@ function leerCorteSucursal(input) {
     }
   };
   reader.readAsText(input.files[0], 'UTF-8');
-  input.value = ''; // allow re-loading same file
+  input.value = '';
+}
+
+function _normEncCSV(s) {
+  return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+}
+function _buscarItemCorte(m) {
+  if (!m || !m.tipo || !m.sucursalId) return null;
+  return PWEngine.buscarItem(DB, m.tipo, m.codigo, m.sucursalId);
 }
 
 function parsearCorteSucursal(text) {
-  const lines = text.split(/\r?\n/);
+  const rawLines = String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/);
   corteSucursalMovimientos = [];
+  const primera = (rawLines.find(l => l.trim()) || '').trim();
+  const hm = primera.match(/CORTE DE CAJA\s*[—–-]\s*(\d{4}-\d{2}-\d{2})\s*[—–-]\s*(.+?)\s*$/);
+  let fechaArchivo = hm ? hm[1] : '';
+  let sucursalHeader = hm ? hm[2].trim() : '';
+  if (!fechaArchivo) {
+    const fm = primera.match(/\d{4}-\d{2}-\d{2}/);
+    fechaArchivo = fm ? fm[0] : fechaLocal();
+  }
+  const headerSucId = resolverSucursalCsv(sucursalHeader, false);
 
-  // --- Extract header info (line 0: "CORTE DE CAJA — FECHA — SUCURSAL") ---
-  const headerLine = lines[0] || '';
-  const headerParts = headerLine.split('—').map(s => s.trim());
-  const fechaArchivo  = headerParts[1] || '—';
-  const sucursalNombre = headerParts[2] || 'Desconocida';
-
-  // --- Find VENTAS section ---
-  let inVentas = false;
-  let headerRow = null;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
+  let enVentas = false, headers = null;
+  let iFolio = -1, iHora = -1, iSuc = -1, iProd = -1, iTipoVenta = -1;
+  let filas = 0;
+  for (let i = 0; i < rawLines.length; i++) {
+    const line = rawLines[i].trim();
     if (!line) continue;
+    if (line === 'VENTAS') { enVentas = true; headers = null; continue; }
+    if (enVentas && (/^TOTAL VENTAS/i.test(line) || line === 'ANTICIPOS / ABONOS' || line === 'GASTOS')) { enVentas = false; continue; }
+    if (!enVentas) continue;
 
-    if (line === 'VENTAS') { inVentas = true; continue; }
-    if (inVentas && line.startsWith('TOTAL VENTAS')) { inVentas = false; continue; }
-    if (line === 'ANTICIPOS / ABONOS' || line === 'GASTOS') { inVentas = false; continue; }
-
-    if (inVentas) {
-      const cols = parseCSVLine(line);
-      if (!headerRow) {
-        // This is the column header line
-        headerRow = cols.map(c => c.toLowerCase().trim());
-        continue;
+    const cols = parseCSVLine(line);
+    if (!headers) {
+      headers = cols.map(_normEncCSV);
+      iFolio = headers.indexOf('folio');
+      iHora = headers.indexOf('hora');
+      iSuc = headers.indexOf('sucursal');
+      iProd = headers.findIndex(h => h === 'productos' || h.startsWith('producto'));
+      iTipoVenta = headers.findIndex(h => h === 'tipoventa' || h === 'tipo venta' || h === 'tipo');
+      if (iFolio < 0 || iProd < 0) {
+        alert('El CSV no tiene el formato de corte esperado (faltan columnas Folio/Productos).\nUsa el CSV generado por "Corte de Caja → CSV" o, mejor, el JSON de la sucursal.');
+        return;
       }
-
-      // Data row — get folio and productos
-      const idxFolio    = 0;  // Folio
-      const idxProductos = 5; // Productos: "COD x PZ | COD x PZ"
-      const folio     = cols[idxFolio] || '—';
-      const prodStr   = cols[idxProductos] || '';
-      if (!prodStr.trim()) continue;
-
-      // Parse products: "CODIGO x PZ | CODIGO x PZ"
-      const prodItems = prodStr.split('|').map(s => s.trim()).filter(Boolean);
-      prodItems.forEach(item => {
-        // Format: "CODIGO x PZ"
-        const match = item.match(/^(.+?)\s+x\s*(\d+)$/);
-        if (!match) return;
-        const codigo = match[1].trim();
-        const cant   = parseInt(match[2]) || 0;
-        if (!codigo || !cant) return;
-
-        // Find product in both inventories
-        const prodLlanta = DB.inventario.find(i => i.codigo === codigo);
-        const prodRin    = DB.rines.find(i => i.codigo === codigo);
-        const prod = prodLlanta || prodRin;
-        const tipo = prodLlanta ? 'llantas' : prodRin ? 'rines' : null;
-
-        corteSucursalMovimientos.push({
-          id: Date.now() + Math.random(),
-          folio,
-          codigo,
-          cant,
-          tipo,         // 'llantas' | 'rines' | null (not found)
-          prod,         // product object or null
-          op: 'descuento',  // default
-          seleccionado: true,
-        });
-      });
+      continue;
     }
+    filas++;
+    const folio = (cols[iFolio] || '').trim();
+    const horaCSV = (iHora >= 0 ? (cols[iHora] || '') : '').trim();
+    const prodStr = (iProd >= 0 ? (cols[iProd] || '') : '').trim();
+    if (!folio || !prodStr) continue;
+    const tipoVenta = (iTipoVenta >= 0 ? (cols[iTipoVenta] || '') : '').toUpperCase();
+    if (tipoVenta.includes('LIQUIDACION')) continue; // el apartado ya descontó al crearse
+
+    let nombreSuc = (iSuc >= 0 ? (cols[iSuc] || '') : '').trim() || sucursalHeader;
+    if (/^todas/i.test(nombreSuc)) nombreSuc = sucursalHeader;
+    let sucursalId = resolverSucursalCsv(nombreSuc, false) || '';
+    if (!sucursalId && headerSucId) sucursalId = headerSucId;
+    // Archivos CSV antiguos no traen TipoVenta: si la venta es una liquidación
+    // de apartado ya registrada, no se debe descontar segunda vez.
+    if (!tipoVenta && DB.ventas.some(v => v.esLiquidacionApartado && v.vale === folio && v.fecha === fechaArchivo && (!sucursalId || v.sucursal === sucursalId))) continue;
+
+    const occCounts = new Map();
+    const prodItems = prodStr.split('|').map(s => s.trim()).filter(Boolean);
+    prodItems.forEach(itemRaw => {
+      // Formato: "CODIGO x PZ" (también acepta x2 o X 2). El código puede tener espacios.
+      const mm = itemRaw.match(/^(.*\S)\s*[xX]\s*(\d+(?:\.\d+)?)$/);
+      if (!mm) return;
+      const codigo = mm[1].trim();
+      const cant = parseFloat(mm[2]) || 0;
+      if (!codigo || !(cant > 0)) return;
+
+      // El producto se busca SIEMPRE en la sucursal de la venta (antes se tomaba
+      // el primero que apareciera en cualquier sucursal y se descontaba allí).
+      let prod = null, tipo = null;
+      if (sucursalId) {
+        const itemL = DB.inventario.find(i => i.codigo === codigo && i.sucursal === sucursalId);
+        const itemR = DB.rines.find(i => i.codigo === codigo && i.sucursal === sucursalId);
+        if (itemL) { prod = itemL; tipo = 'llantas'; }
+        else if (itemR) { prod = itemR; tipo = 'rines'; }
+      }
+      if (!tipo) {
+        tipo = DB.inventario.some(i => i.codigo === codigo) ? 'llantas' : (DB.rines.some(i => i.codigo === codigo) ? 'rines' : null);
+      }
+      if (!tipo) return;
+      const k = tipo + '|' + codigo;
+      const occ = occCounts.get(k) || 0;
+      occCounts.set(k, occ + 1);
+      const eventIdOut = PWEngine.idEventoVenta({ sucursal:sucursalId, fecha:fechaArchivo, vale:folio }, tipo, codigo, occ, 'out');
+      corteSucursalMovimientos.push({
+        id: 'csv-' + folio + '-' + k + '-' + occ,
+        folio, codigo, cant, tipo,
+        sucursalId, sucursalNombre: nombreSuc,
+        fechaArchivo, hora: /^\d{2}:\d{2}/.test(horaCSV) ? horaCSV.slice(0,5) : '00:00',
+        occ, eventIdOut,
+        op: 'descuento', seleccionado: true,
+      });
+    });
   }
 
   if (!corteSucursalMovimientos.length) {
@@ -5724,19 +6073,20 @@ function parsearCorteSucursal(text) {
     return;
   }
 
-  // Populate sucursal origen select
+  // Sucursal origen: si el archivo es de una sola sucursal se autoselecciona.
   const origenSel = document.getElementById('corte-suc-origen');
   origenSel.innerHTML = '<option value="">— Detectar automático —</option>' +
-    DB.sucursales.map(s => `<option value="${s.id}">${s.nombre}</option>`).join('');
-  // Try to match sucursal by name
-  const matchSuc = DB.sucursales.find(s => s.nombre.toLowerCase() === sucursalNombre.toLowerCase());
-  if (matchSuc) origenSel.value = matchSuc.id;
+    DB.sucursales.map(s => `<option value="${esc(s.id)}">${esc(s.nombre)}</option>`).join('');
+  const idsDetectados = [...new Set(corteSucursalMovimientos.map(m => m.sucursalId).filter(Boolean))];
+  if (headerSucId) origenSel.value = headerSucId;
+  else if (idsDetectados.length === 1) origenSel.value = idsDetectados[0];
 
-  // Info header
+  _corteSucursalMeta = { fechaArchivo, sucursalHeader, filas };
   document.getElementById('corte-suc-info').innerHTML =
-    `📄 <strong>${lines[0]}</strong> &nbsp;·&nbsp; ` +
+    `📄 <strong>${esc(primera)}</strong> &nbsp;·&nbsp; ` +
     `<strong style="color:var(--accent)">${corteSucursalMovimientos.length}</strong> movimientos detectados &nbsp;·&nbsp; ` +
-    `Fecha del archivo: <strong>${fechaArchivo}</strong>`;
+    `Fecha del archivo: <strong>${esc(fechaArchivo)}</strong><br>` +
+    `<span style="color:var(--accent)">⚠️ El CSV solo incluye ventas: no trae compras, entradas ni devoluciones. Para que el inventario cuadre en el orden correcto usa el paquete JSON de la sucursal (Exportar para Matriz).</span>`;
 
   renderCorteSucursalTabla();
   actualizarResumenCorte();
@@ -5748,27 +6098,24 @@ function renderCorteSucursalTabla() {
   if (!tbody) return;
 
   tbody.innerHTML = corteSucursalMovimientos.map((m, idx) => {
-    const prod = m.prod;
-    const stockActual = prod ? prod.pz : null;
+    const prod = _buscarItemCorte(m);
     const stockBadge = prod
       ? `<span style="color:${prod.pz >= m.cant ? 'var(--green)':'var(--red)'};font-weight:700">${prod.pz} pz</span>`
       : `<span style="color:var(--red)">No encontrado</span>`;
     const prodNombre = prod
-      ? (m.tipo==='rines'
-          ? `${esc(prod.marca||'')} ${prod.medida_rin||''}" ${prod.ancho||''} ${prod.barrenacion||''}`
-          : `${esc(prod.descripcion||'')} ${prod.medida||''}`)
+      ? (m.tipo === 'rines'
+          ? `${esc(prod.marca||'')} ${prod.medida_rin||''}" ${esc(prod.ancho||'')} ${esc(prod.barrenacion||'')}`
+          : `${esc(prod.descripcion||'')} ${esc(prod.medida||'')}`)
       : `<span style="color:var(--red)">—</span>`;
 
-    // Sucursal destino select (only for traspaso)
     const sucDestOptions = DB.sucursales.map(s =>
-      `<option value="${s.id}">${s.nombre}</option>`).join('');
+      `<option value="${esc(s.id)}" ${m.destSuc===s.id?'selected':''}>${esc(s.nombre)}</option>`).join('');
 
-    // Estado del movimiento
     let estadoBadgeHtml = '';
     if (!prod) {
-      estadoBadgeHtml = '<span class="badge-pill badge-red">Sin coincidencia</span>';
+      estadoBadgeHtml = '<span class="badge-pill badge-red">Sin coincidencia en la sucursal</span>';
     } else if (m.op === 'descuento' && prod.pz < m.cant) {
-      estadoBadgeHtml = '<span class="badge-pill badge-accent">⚠️ Stock bajo</span>';
+      estadoBadgeHtml = '<span class="badge-pill badge-accent">⚠️ Stock insuficiente</span>';
     } else if (m.op === 'ninguno') {
       estadoBadgeHtml = '<span class="badge-pill" style="background:rgba(100,100,100,.2);color:var(--text3)">Omitir</span>';
     } else {
@@ -5779,7 +6126,7 @@ function renderCorteSucursalTabla() {
       <td><input type="checkbox" ${m.seleccionado?'checked':''} onchange="toggleMovCorte(${idx},this.checked)" style="width:auto;accent-color:var(--accent)"></td>
       <td style="font-family:monospace;font-size:11px">${esc(m.folio)}</td>
       <td style="font-family:monospace">${esc(m.codigo)}</td>
-      <td style="font-size:12px">${prodNombre} ${m.tipo?`<span style="font-size:10px;color:var(--text3)">(${m.tipo==='rines'?'⚙️ Rin':'🔵 Llanta'})</span>`:''}</td>
+      <td style="font-size:12px">${prodNombre} ${m.tipo?`<span style="font-size:10px;color:var(--text3)">(${m.tipo==='rines'?'⚙️ Rin':'🔵 Llanta'})</span>`:''}<br><span style="font-size:10px;color:var(--text3)">🏪 ${esc(getSucNombre(m.sucursalId)||m.sucursalNombre||'Sin sucursal')}</span></td>
       <td class="td-right"><strong>${m.cant}</strong></td>
       <td>${stockBadge}</td>
       <td>
@@ -5806,18 +6153,23 @@ function toggleMovCorte(idx, checked) {
 }
 
 function cambiarOpCorte(idx, op) {
-  corteSucursalMovimientos[idx].op = op;
-  if (op !== 'ninguno') corteSucursalMovimientos[idx].seleccionado = true;
+  const m = corteSucursalMovimientos[idx];
+  m.op = op;
+  if (op === 'traspaso' && !m.destSuc) {
+    m.destSuc = (DB.sucursales.find(s => s.id !== m.sucursalId) || {}).id || '';
+  }
+  if (op !== 'ninguno') m.seleccionado = true;
   actualizarResumenCorte();
   renderCorteSucursalTabla();
 }
 
 function cambiarDestCorte(idx, sucId) {
   corteSucursalMovimientos[idx].destSuc = sucId;
+  actualizarResumenCorte();
 }
 
 function toggleTodosCorte(checked) {
-  corteSucursalMovimientos.forEach(m => { if (m.prod) m.seleccionado = checked; });
+  corteSucursalMovimientos.forEach(m => { if (_buscarItemCorte(m)) m.seleccionado = checked; });
   document.getElementById('corte-suc-check-all').checked = checked;
   document.getElementById('corte-suc-sel-todos').checked = checked;
   actualizarResumenCorte();
@@ -5826,92 +6178,124 @@ function toggleTodosCorte(checked) {
 
 function aplicarOpDefaultCorte() {
   const op = document.getElementById('corte-suc-op-default').value;
-  corteSucursalMovimientos.forEach(m => { if (m.prod) m.op = op; });
+  corteSucursalMovimientos.forEach(m => {
+    if (!_buscarItemCorte(m)) return;
+    m.op = op;
+    if (op === 'traspaso' && !m.destSuc) {
+      m.destSuc = (DB.sucursales.find(s => s.id !== m.sucursalId) || {}).id || '';
+    }
+  });
   renderCorteSucursalTabla();
   actualizarResumenCorte();
 }
 
-function actualizarResumenCorte() {
-  const sel     = corteSucursalMovimientos.filter(m => m.seleccionado && m.op !== 'ninguno');
-  const desc    = sel.filter(m => m.op === 'descuento');
-  const trasp   = sel.filter(m => m.op === 'traspaso');
-  const sinProd = corteSucursalMovimientos.filter(m => !m.prod);
-  const stockBajo = desc.filter(m => m.prod && m.prod.pz < m.cant);
+// Construye los eventos de kardex para las filas seleccionadas del CSV.
+function construirEventosCorteCSV(sel, ahora) {
+  const eventos = [], errors = [];
+  const fechaHoy = fechaLocal(ahora), horaHoy = horaLocal(ahora);
+  const fallbackSuc = document.getElementById('corte-suc-origen')?.value || '';
+  sel.forEach(m => {
+    const sucId = m.sucursalId || fallbackSuc;
+    if (!sucId) { errors.push(`Folio ${m.folio}: no se pudo determinar la sucursal. Selecciónala en "Sucursal origen".`); return; }
+    m.sucursalId = sucId;
+    const prod = _buscarItemCorte(m);
+    if (!prod) { return; } // los "sin coincidencia" no se aplican
+    const tipo = normalizarTipoProducto(m.tipo);
+    const base = {
+      fecha:m.fechaArchivo || fechaHoy, hora:m.hora || '00:00',
+      creadoEn:PWEngine.fechaHoraISO(m.fechaArchivo || fechaHoy, m.hora || '00:00'),
+      tipoProducto:tipo, codigo:m.codigo, sucursal:sucId, refFolio:m.folio,
+      costo:prod.costo, precio:prod.precio,
+      descripcionProducto:prod.descripcion || `${prod.marca||''} ${prod.medida_rin||''}`.trim(),
+    };
+    if (m.op === 'descuento') {
+      eventos.push({ ...base, id:m.eventIdOut, tipo:'venta', delta:-m.cant,
+        descripcion:`Venta ${m.folio} (corte CSV) — ${m.codigo}` });
+    } else if (m.op === 'traspaso') {
+      if (!m.destSuc || m.destSuc === sucId) { errors.push(`Folio ${m.folio} ${m.codigo}: selecciona una sucursal destino distinta al origen.`); return; }
+      const tid = 'CSV-TRP-' + m.eventIdOut;
+      // La pierna negativa reutiliza el id de la venta: si después se importa
+      // el JSON de la misma venta, el descuento no se repite.
+      eventos.push({ ...base, id:m.eventIdOut, tipo:'traspaso_salida', delta:-m.cant, traspasoId:tid,
+        descripcion:`Corte CSV: salida por venta ${m.folio} ${m.codigo} x${m.cant} → ${getSucNombre(m.destSuc)}` });
+      eventos.push({ ...base, id:'csvtraspaso:'+m.eventIdOut+':in', tipo:'traspaso_entrada', delta:m.cant,
+        traspasoId:tid, sucursal:m.destSuc, producto:PWEngine.clonar(prod),
+        descripcion:`Corte CSV: entrada ${m.codigo} x${m.cant} desde ${getSucNombre(sucId)}` });
+    }
+  });
+  return { eventos, errors };
+}
 
+function actualizarResumenCorte() {
+  const now = new Date();
+  const activos = corteSucursalMovimientos.filter(m => m.seleccionado && m.op !== 'ninguno');
+  const conProd = activos.filter(m => _buscarItemCorte(m));
+  const sinProd = corteSucursalMovimientos.filter(m => !_buscarItemCorte(m));
+  const desc = conProd.filter(m => m.op === 'descuento');
+  const trasp = conProd.filter(m => m.op === 'traspaso');
+  // Simulación cronológica para detectar productos que quedarían negativos.
+  let negativos = 0;
+  try {
+    const { eventos } = construirEventosCorteCSV(conProd, now);
+    const sim = new Map();
+    eventos.slice().sort(PWEngine.compararEventos).forEach(ev => {
+      const k = PWEngine.claveStock(ev.tipoProducto, ev.codigo, ev.sucursal);
+      const antes = sim.has(k) ? sim.get(k) : PWEngine.stockActual(DB, ev.tipoProducto, ev.codigo, ev.sucursal);
+      const despues = PWEngine.redondear(antes + ev.delta);
+      sim.set(k, despues);
+      if (despues < 0) negativos++;
+    });
+  } catch (e) {}
   const resEl = document.getElementById('corte-suc-resumen');
   resEl.innerHTML =
-    `<strong style="color:var(--text)">${sel.length}</strong> movimientos seleccionados &nbsp;·&nbsp; ` +
+    `<strong style="color:var(--text)">${conProd.length}</strong> movimiento(s) seleccionados &nbsp;·&nbsp; ` +
     `<span style="color:var(--red)">➖ ${desc.length} descuentos</span> &nbsp;·&nbsp; ` +
     `<span style="color:var(--blue)">↔️ ${trasp.length} traspasos</span>` +
-    (sinProd.length ? ` &nbsp;·&nbsp; <span style="color:var(--red)">⚠️ ${sinProd.length} sin coincidencia (se omitirán)</span>` : '') +
-    (stockBajo.length ? ` &nbsp;·&nbsp; <span style="color:var(--accent)">⚠️ ${stockBajo.length} con stock insuficiente (se permiten pero quedarán en negativo)</span>` : '');
+    (sinProd.length ? ` &nbsp;·&nbsp; <span style="color:var(--red)">⚠️ ${sinProd.length} sin coincidencia en su sucursal (se omitirán)</span>` : '') +
+    (negativos ? ` &nbsp;·&nbsp; <span style="color:var(--accent)">⚠️ ${negativos} movimiento(s) dejarían stock negativo (no se recorta a cero). Si hubo compras, importa el JSON de la sucursal.</span>` : '');
 }
 
 function aplicarCorteSucursal() {
   if (usuarioActivo?.rol !== 'admin') { alert('Solo administradores'); return; }
   const errEl = document.getElementById('corte-suc-error');
   errEl.textContent = '';
+  const ahora = new Date();
+  // Asignar la sucursal elegida a las filas que no la traían identificada.
+  const fallbackSuc = document.getElementById('corte-suc-origen')?.value || '';
+  corteSucursalMovimientos.forEach(m => { if (!m.sucursalId && fallbackSuc) m.sucursalId = fallbackSuc; });
 
-  const sucOrigenId = document.getElementById('corte-suc-origen')?.value || DB.sucursales[0]?.id;
-  const sel = corteSucursalMovimientos.filter(m => m.seleccionado && m.op !== 'ninguno' && m.prod);
+  const sel = corteSucursalMovimientos.filter(m => m.seleccionado && m.op !== 'ninguno' && _buscarItemCorte(m));
+  if (!sel.length) { errEl.textContent = 'Selecciona al menos un movimiento con producto encontrado en su sucursal'; return; }
 
-  if (!sel.length) { errEl.textContent = 'Selecciona al menos un movimiento para aplicar'; return; }
+  const { eventos, errors } = construirEventosCorteCSV(sel, ahora);
+  if (errors.length) { errEl.textContent = errors.join(' | '); return; }
+  if (!eventos.length) { errEl.textContent = 'No hay movimientos aplicables'; return; }
 
-  // Validate traspasos have destino
-  const sinDest = sel.filter(m => m.op === 'traspaso' && !m.destSuc);
-  if (sinDest.length) {
-    errEl.textContent = `${sinDest.length} traspaso(s) sin sucursal destino seleccionada`;
-    return;
-  }
-
-  const now   = new Date();
-  const fecha = now.toISOString().slice(0,10);
-  const hora  = now.toTimeString().slice(0,5);
-  let aplicados = 0;
-
-  sel.forEach(m => {
-    const inv = m.tipo === 'rines' ? DB.rines : DB.inventario;
-    const idx = inv.findIndex(i => i.codigo === m.codigo && i.sucursal === (m.prod.sucursal || sucOrigenId));
-
-    if (idx < 0) return; // product not found in that sucursal
-
-    if (m.op === 'descuento') {
-      inv[idx].pz = Math.max(0, inv[idx].pz - m.cant);
+  const respaldo = JSON.stringify(DB);
+  try {
+    const res = PWEngine.aplicarEventos(DB, eventos, { importadaDe: 'corte-csv' });
+    if (res.aplicados.length) {
       addHistorial({
-        tipo: 'salida',
-        folio: m.folio,
-        descripcion: `Corte sucursal: venta ${m.folio} — ${m.codigo} -${m.cant} pz (corte importado)`,
-        sucursal: inv[idx].sucursal,
-        usuario: getCurrentUserName(),
-        monto: 0,
+        tipo:'importacion', folio:'Corte CSV',
+        descripcion:`Importación de corte CSV (${fechaLocal(ahora)}): ${res.aplicados.length} movimiento(s) de inventario aplicados en orden cronológico; ${res.duplicados.length} ya existían y se ignoraron.`,
+        sucursal: sel[0].sucursalId || '', usuario:getCurrentUserName(), monto:0,
       });
-      aplicados++;
-
-    } else if (m.op === 'traspaso') {
-      // Move from origen to destino
-      inv[idx].pz = Math.max(0, inv[idx].pz - m.cant);
-      const idxDest = inv.findIndex(i => i.codigo === m.codigo && i.sucursal === m.destSuc);
-      if (idxDest >= 0) { inv[idxDest].pz += m.cant; }
-      else { inv.push({ ...inv[idx], sucursal: m.destSuc, pz: m.cant }); }
-
-      addHistorial({
-        tipo: 'traspaso',
-        folio: m.folio,
-        descripcion: `Corte sucursal: traspaso ${m.codigo} x${m.cant} ${getSucNombre(inv[idx].sucursal)} → ${getSucNombre(m.destSuc)}`,
-        sucursal: inv[idx].sucursal,
-        usuario: getCurrentUserName(),
-        monto: 0,
-      });
-      aplicados++;
     }
-  });
-
-  saveToStorage();
-  closeModal('modalCorteSucursal');
-  loadSucursalInventory();
-  renderGlobalInventory();
-  renderRinesInventory();
-  alert(`✅ Se aplicaron ${aplicados} movimiento(s) al inventario.\nRevisa el Historial para ver el detalle.`);
+    if (!saveToStorage()) throw new Error('No se pudo guardar en el almacenamiento local.');
+    closeModal('modalCorteSucursal');
+    loadSucursalInventory(); renderGlobalInventory(); renderRinesInventory();
+    try { renderCorteCaja(); renderDashboard(); } catch (e) {}
+    const negativos = res.aplicados.filter(r => r.stockDespues < 0).length;
+    alert(`✅ Se aplicaron ${res.aplicados.length} movimiento(s) al inventario en orden cronológico.` +
+      (res.duplicados.length ? `\n🔁 ${res.duplicados.length} ya estaban aplicados (no se duplicó el descuento).` : '') +
+      (negativos ? `\n⚠️ ${negativos} movimiento(s) dejaron stock negativo; no se recortó a cero. Revisa el inventario o importa el JSON de la sucursal para incluir compras y entradas.` : '') +
+      `\n\nRecuerda: el CSV no contiene compras; el flujo recomendado es el JSON de sucursal.`);
+    corteSucursalMovimientos = [];
+  } catch (err) {
+    console.error(err);
+    try { DB = JSON.parse(respaldo); } catch (e2) {}
+    errEl.textContent = 'No se aplicó nada: ' + err.message;
+  }
 }
 
 function renderCortesHistorial() {
@@ -5944,19 +6328,22 @@ function renderCortesHistorial() {
 }
 
 function downloadCorteCajaCSV() {
-  const fecha = document.getElementById('corte-fecha')?.value || new Date().toISOString().slice(0,10);
+  const fecha = document.getElementById('corte-fecha')?.value || fechaLocal();
   const suc = document.getElementById('corte-suc')?.value || '';
   const ventas = DB.ventas.filter(v => v.fecha === fecha && (!suc || v.sucursal === suc) && !v.cancelada);
   const gastos = DB.gastos.filter(g => g.fecha === fecha && (!suc || g.sucursal === suc));
 
+  // Se escapan TODAS las celdas (comas, comillas, saltos de línea). Se agrega
+  // TipoVenta para que el importador no descuente otra vez una liquidación de
+  // apartado (el apartado ya descontó inventario cuando se creó).
   let csv = `CORTE DE CAJA — ${fecha} — ${suc ? getSucNombre(suc) : 'Todas las sucursales'}\n\n`;
   csv += 'VENTAS\n';
-  csv += 'Folio,Hora,Sucursal,Vendedor,Métodos de Pago,Productos,Servicios,Subtotal,Com.Tarjeta,Taxi,Utilidad,Total\n';
+  csv += 'Folio,Hora,Sucursal,Vendedor,Métodos de Pago,Productos,Servicios,Subtotal,Com.Tarjeta,Taxi,Utilidad,Total,TipoVenta\n';
   ventas.forEach(v => {
     const prods = (v.productos||[]).map(p=>`${p.codigo||''} x${p.pz}`).join(' | ');
     const srvs = (v.servicios||[]).map(s=>s.desc).join(' | ');
     const metodos = (v.metodosPago||[]).map(p=>`${p.metodo}:$${p.monto}`).join(' | ') || v.metodoPago || '';
-    csv += `"${v.vale}","${v.hora||''}","${getSucNombre(v.sucursal)}","${v.vendedor}","${metodos}","${prods}","${srvs}",${v.subtotal},${v.comisionTarjeta||0},${v.taxi||0},${v.utilidad||0},${v.precioTotal}\n`;
+    csv += csvRow([v.vale||'',v.hora||'',getSucNombre(v.sucursal),v.vendedor||'',metodos,prods,srvs,v.subtotal||0,v.comisionTarjeta||0,v.taxi||0,v.utilidad||0,v.precioTotal||0,v.esLiquidacionApartado?'LIQUIDACION_APARTADO':'CONTADO'])+'\n';
   });
   csv += `\nTOTAL VENTAS,${ventas.reduce((a,v)=>a+(v.precioTotal||0),0).toFixed(2)}\n\n`;
 
@@ -5968,17 +6355,18 @@ function downloadCorteCajaCSV() {
   });
   if (pagosDia.length) {
     csv += 'ANTICIPOS / ABONOS\n';
-    csv += 'Folio,Cliente,Método,Monto\n';
-    pagosDia.forEach(p => { csv += `"${p.folio}","${p.cliente}","${p.metodo}",${p.monto}\n`; });
+    csv += csvRow(['Folio','Cliente','Método','Monto'])+'\n';
+    pagosDia.forEach(p => { csv += csvRow([p.folio||'',p.cliente||'',p.metodo||'',p.monto||0])+'\n'; });
     csv += `TOTAL ANTICIPOS,${pagosDia.reduce((a,p)=>a+p.monto,0).toFixed(2)}\n\n`;
   }
 
   csv += 'GASTOS\n';
   csv += 'Concepto,Sucursal,Monto,Notas\n';
-  gastos.forEach(g => { csv += `"${g.concepto}","${getSucNombre(g.sucursal)}",${g.monto},"${g.notas||''}"\n`; });
+  gastos.forEach(g => { csv += csvRow([g.concepto||'',getSucNombre(g.sucursal),g.monto||0,g.notas||''])+'\n'; });
   csv += `TOTAL GASTOS,${gastos.reduce((a,g)=>a+(g.monto||0),0).toFixed(2)}\n`;
 
-  downloadFile(`corte_caja_${fecha}.csv`, csv, 'text/csv');
+  const sufSuc = suc ? '_' + getSucNombre(suc).replace(/\s+/g,'-') : '';
+  downloadFile(`corte_caja_${fecha}${sufSuc}.csv`, '\uFEFF'+csv, 'text/csv;charset=utf-8');
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -6041,7 +6429,13 @@ function addSucursal(){
 function renderCfgSucursales(){
   document.getElementById('cfg-suc-tbody').innerHTML=DB.sucursales.map(s=>`<tr><td style="font-family:monospace;font-size:11px">${s.id}</td><td>${s.nombre}</td><td>${DB.inventario.filter(i=>i.sucursal===s.id).length}</td><td><button class="btn btn-danger btn-sm" onclick="deleteSucursal('${s.id}')">✕</button></td></tr>`).join('');
 }
-function deleteSucursal(id){if(!confirm('¿Eliminar sucursal?'))return;DB.sucursales=DB.sucursales.filter(s=>s.id!==id);saveToStorage();renderCfgSucursales();refreshSelectsGlobal();}
+function deleteSucursal(id){
+  const s=DB.sucursales.find(x=>x.id===id); if(!s)return;
+  const tieneDatos=DB.inventario.some(i=>i.sucursal===id)||DB.rines.some(i=>i.sucursal===id)||DB.ventas.some(v=>v.sucursal===id)||DB.gastos.some(g=>g.sucursal===id)||DB.apartados.some(a=>a.sucursal===id)||(DB.usuarios||[]).some(u=>u.sucursal===id);
+  if(tieneDatos){alert('No se puede eliminar la sucursal "'+s.nombre+'": tiene inventario, usuarios o movimientos asociados. Puedes desactivarla del uso diario, pero eliminar el catálogo dejaría registros huérfanos.');return;}
+  if(!confirm('¿Eliminar la sucursal "'+s.nombre+'"? No tiene datos asociados.'))return;
+  DB.sucursales=DB.sucursales.filter(x=>x.id!==id);saveToStorage();renderCfgSucursales();refreshSelectsGlobal();
+}
 function addVendedor(){
   const nombre=document.getElementById('cfg-vend-nombre').value.trim();
   if(!nombre||DB.vendedores.includes(nombre))return;
@@ -6122,7 +6516,12 @@ function importJSONFile(input){
   const reader=new FileReader();
   reader.onload=e=>{
     try{
-      DB=JSON.parse(e.target.result);
+      const parsed=JSON.parse(e.target.result);
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||(!Array.isArray(parsed.ventas)&&!Array.isArray(parsed.inventario)&&!Array.isArray(parsed.rines))){
+        alert('El archivo no parece un respaldo válido de Peters Wheels.'); return;
+      }
+      if(!confirm('Restaurar este respaldo REEMPLAZA todos los datos actuales. ¿Continuar?')) return;
+      DB=parsed;
       if(!DB.proveedores)DB.proveedores=[];
       if(!DB.rines)DB.rines=[];
       if(!DB.historialUnificado)DB.historialUnificado=[];
@@ -6133,10 +6532,16 @@ function importJSONFile(input){
       if(!DB.fusionesAplicadas)DB.fusionesAplicadas=[];
       if(!DB.traspasoIds)DB.traspasoIds={};
       if(!DB.cortesCerrados)DB.cortesCerrados=[];
-      saveToStorage();renderAll();refreshSelectsGlobal();renderDashboard();alert('✅ Datos cargados correctamente');
-    }catch{alert('Error al leer el archivo JSON');}
+      if(!DB.ventas)DB.ventas=[];if(!DB.gastos)DB.gastos=[];if(!DB.movimientos)DB.movimientos=[];if(!DB.inventario)DB.inventario=[];if(!DB.apartados)DB.apartados=[];
+      if(!DB.config)DB.config={nombre:'Peters Wheels',logoId:'',comisionPct:5};
+      if(!Array.isArray(DB.sucursales))DB.sucursales=[];if(!Array.isArray(DB.vendedores))DB.vendedores=[];if(!Array.isArray(DB.metodosPago))DB.metodosPago=[];
+      PWEngine.migrarDB(DB);
+      if(!saveToStorage()){alert('No se pudo guardar el respaldo: almacenamiento lleno.');return;}
+      renderAll();refreshSelectsGlobal();renderDashboard();applyRoleUI();alert('✅ Datos cargados correctamente');
+    }catch(err){console.error(err);alert('Error al leer el archivo JSON: '+err.message);}
   };
   reader.readAsText(input.files[0]);
+  input.value='';
 }
 function clearAllData(){localStorage.removeItem('peters_wheels_db');location.reload();}
 
@@ -6145,7 +6550,7 @@ function limpiarHistorialAntiguo() {
   if (!meses || isNaN(meses) || meses < 1) return;
   const corte = new Date();
   corte.setMonth(corte.getMonth() - meses);
-  const fechaCorte = corte.toISOString().slice(0,10);
+  const fechaCorte = fechaLocal(corte);
   const antesH = DB.historialUnificado.length;
   DB.historialUnificado = DB.historialUnificado.filter(h => (h.fecha||'') >= fechaCorte);
   const eliminadosH = antesH - DB.historialUnificado.length;
@@ -6193,6 +6598,7 @@ function exportJSONSucursal() {
   ensureFusionFields();
   // Detectar sucursal activa
   const sucId = usuarioActivo?.sucursal || document.getElementById('inv-suc-selector')?.value || DB.sucursales[0]?.id;
+  if (!sucId) { alert('No hay una sucursal activa para exportar.'); return; }
   const sucNombre = getSucNombre(sucId);
 
   // Asegurar UIDs en todos los registros antes de exportar
@@ -6203,33 +6609,15 @@ function exportJSONSucursal() {
   DB.historialUnificado.forEach(h => { if (!h.uid) h.uid = genUID(); });
   saveToStorage();
 
-  // Filtrar solo datos de esta sucursal
-  const payload = {
-    _meta: {
-      tipo: 'exportacion_sucursal',
-      version: '1.0',
-      sucursalId: sucId,
-      sucursalNombre: sucNombre,
-      exportadoEn: new Date().toISOString(),
-      exportadoPor: getCurrentUserName(),
-    },
-    sucursales:  DB.sucursales,
-    vendedores:  DB.vendedores,
-    proveedores: DB.proveedores,
-    metodosPago: DB.metodosPago,
-    servicios:   DB.servicios,
-    // Solo datos de esta sucursal
-    ventas:      DB.ventas.filter(v => v.sucursal === sucId),
-    gastos:      DB.gastos.filter(g => g.sucursal === sucId),
-    apartados:   DB.apartados.filter(a => a.sucursal === sucId),
-    movimientos: DB.movimientos.filter(m => m.sucursal === sucId || m.sucursalDestino === sucId),
-    historialUnificado: DB.historialUnificado.filter(h => h.sucursal === sucId),
-    // Inventario completo de esta sucursal (para referencia, Matriz no lo aplica directo)
-    inventario:  DB.inventario.filter(i => i.sucursal === sucId),
-    rines:       DB.rines.filter(i => i.sucursal === sucId),
-  };
-
-  const fecha = new Date().toISOString().slice(0,10);
+  // Paquete v2: incluye el KARDEX (eventos de inventario) de la sucursal.
+  // Los eventos de traspaso viajan con sus dos piernas (salida y entrada).
+  PWEngine.asegurarEstructura(DB);
+  const payload = PWEngine.construirPaqueteSucursal(DB, sucId, {
+    exportadoEn: new Date().toISOString(),
+    exportadoPor: getCurrentUserName(),
+  });
+  // Copia profunda para que el archivo sea una foto independiente en el momento de exportar.
+  const fecha = fechaLocal();
   downloadFile(`sucursal_${sucNombre.replace(/\s+/g,'-')}_${fecha}.json`, JSON.stringify(payload, null, 2), 'application/json');
 }
 
@@ -6239,6 +6627,7 @@ function exportJSONSucursal() {
 let _fusionPayload = null; // JSON leído pendiente de aplicar
 
 function leerJSONSucursal(input) {
+  if (usuarioActivo?.rol !== 'admin') { alert('Solo administradores pueden importar cortes de sucursal.'); input.value=''; return; }
   if (!input.files[0]) return;
   const reader = new FileReader();
   reader.onload = e => {
@@ -6266,300 +6655,300 @@ function leerJSONSucursal(input) {
   input.value = '';
 }
 
-function analizarFusion(data) {
-  ensureFusionFields();
-  _fusionPayload = data;
+// ══════════════════════════════════════════════════════════════
+// FUSIÓN SUCURSAL → MATRIZ (v2: kardex cronológico e idempotente)
+// ══════════════════════════════════════════════════════════════
+let _fusionPlan = null;
 
-  const meta = data._meta;
-
-  // ── CORRECCIÓN ANTI-DUPLICADOS: normalizar UIDs antes de comparar ──
-  // Registros creados antes del sistema de UIDs no tienen uid → se les asigna
-  // una clave determinista basada en sus datos para evitar duplicados silenciosos.
-  function ensureUid(record, prefix) {
-    if (record.uid) return record.uid;
-    // Clave determinista: combinación de campos únicos del registro
-    const key = prefix + ':' + (record.vale||record.folio||record.id||'') +
-                ':' + (record.fecha||'') + ':' + (record.precioTotal||record.monto||'0') +
-                ':' + (record.vendedor||record.concepto||record.cliente||'');
-    record.uid = 'LEGACY-' + btoa(key).slice(0,20);
-    return record.uid;
-  }
-  (data.ventas||[]).forEach(v => ensureUid(v, 'V'));
-  (data.gastos||[]).forEach(g => ensureUid(g, 'G'));
-  (data.apartados||[]).forEach(a => ensureUid(a, 'A'));
-  (data.historialUnificado||[]).forEach(h => ensureUid(h, 'H'));
-
-  // También normalizar los registros locales que aún no tienen uid
-  DB.ventas.forEach(v => ensureUid(v, 'V'));
-  DB.gastos.forEach(g => ensureUid(g, 'G'));
-  DB.apartados.forEach(a => ensureUid(a, 'A'));
-
-  const yaImportados = new Set(DB.fusionesAplicadas);
-
-  // ── Contar qué es nuevo (ahora todos tienen uid) ──
-  const ventasNuevas    = (data.ventas||[]).filter(v => !yaImportados.has(v.uid));
-  const gastosNuevos    = (data.gastos||[]).filter(g => !yaImportados.has(g.uid));
-  const apartadosNuevos = (data.apartados||[]).filter(a => !yaImportados.has(a.uid));
-  const histNuevo       = (data.historialUnificado||[]).filter(h => !yaImportados.has(h.uid));
-
-  // ── Detectar traspasos ──
-  // Un traspaso = movimiento de tipo 'traspaso' con traspasoId
-  const traspasos = (data.movimientos||[]).filter(m => m.tipo === 'traspaso' && m.traspasoId);
-  const traspasosPendientes = traspasos.filter(m => !DB.traspasoIds[m.traspasoId]);
-  // Agrupar por traspasoId (cada traspaso genera 2 registros: salida en origen, entrada en destino)
-  const traspasoMap = {};
-  traspasosPendientes.forEach(m => {
-    if (!traspasoMap[m.traspasoId]) traspasoMap[m.traspasoId] = [];
-    traspasoMap[m.traspasoId].push(m);
+// UID determinista para registros antiguos que no tenían uid. Se conserva
+// el formato LEGACY-xxxx de versiones anteriores (para no duplicar lo ya
+// importado) pero ahora soporta acentos y caracteres Unicode.
+function uidLegacyRegistro(prefijo, record) {
+  const key = prefijo + ':' + (record.vale || record.folio || record.id || '') +
+    ':' + (record.fecha || '') + ':' + (record.precioTotal || record.monto || '0') +
+    ':' + (record.vendedor || record.concepto || record.cliente || '');
+  try { return 'LEGACY-' + btoa(unescape(encodeURIComponent(key))).slice(0, 20); }
+  catch (e) { return 'LEGACY-' + PWEngine.hash(key).slice(0, 20); }
+}
+function asegurarUIDsRegistros(arr, prefijo) {
+  (arr || []).forEach(r => { if (r && !r.uid) r.uid = uidLegacyRegistro(prefijo, r); });
+}
+function asegurarUIDsFusion(data) {
+  asegurarUIDsRegistros(data.ventas, 'V');
+  asegurarUIDsRegistros(data.gastos, 'G');
+  asegurarUIDsRegistros(data.apartados, 'A');
+  asegurarUIDsRegistros(data.historialUnificado, 'H');
+  asegurarUIDsRegistros(DB.ventas, 'V');
+  asegurarUIDsRegistros(DB.gastos, 'G');
+  asegurarUIDsRegistros(DB.apartados, 'A');
+  asegurarUIDsRegistros(DB.historialUnificado, 'H');
+}
+function sinMarcaImportacion(o) {
+  const c = Object.assign({}, o); delete c._importadaDe; return c;
+}
+function clasificarRegistrosFusion(remotos, locales, yaImportados, sucursalId) {
+  const nuevas = [], actualizadas = [], existentes = [];
+  (remotos || []).forEach(r => {
+    if (!r) return;
+    const loc = (locales || []).find(x => x && x.uid === r.uid);
+    if (!loc) {
+      if (yaImportados.has(r.uid)) existentes.push(r); else nuevas.push(r);
+      return;
+    }
+    if (loc._importadaDe === sucursalId && loc._importadaDe !== undefined) {
+      if (JSON.stringify(sinMarcaImportacion(loc)) !== JSON.stringify(sinMarcaImportacion(r))) actualizadas.push(r);
+      else existentes.push(r);
+    } else {
+      existentes.push(r);
+    }
   });
-
-  // ── Mostrar info ──
-  document.getElementById('fusion-info').innerHTML = `
-    <strong style="color:var(--accent);font-size:15px">📦 ${esc(meta.sucursalNombre)}</strong>
-    &nbsp;·&nbsp; Exportado: <strong>${new Date(meta.exportadoEn).toLocaleString('es-MX')}</strong>
-    &nbsp;·&nbsp; Por: <strong>${esc(meta.exportadoPor)}</strong>
-  `;
-
-  const totalNuevo = ventasNuevas.length + gastosNuevos.length + apartadosNuevos.length;
-  const totalYaExiste = (data.ventas||[]).length - ventasNuevas.length +
-                        (data.gastos||[]).length - gastosNuevos.length +
-                        (data.apartados||[]).length - apartadosNuevos.length;
-
-  document.getElementById('fusion-stats').innerHTML = `
-    <div class="stat-card"><div class="stat-label">Ventas nuevas</div><div class="stat-value green">${ventasNuevas.length}</div><div class="stat-sub">${(data.ventas||[]).length} totales en archivo</div></div>
-    <div class="stat-card"><div class="stat-label">Gastos nuevos</div><div class="stat-value red">${gastosNuevos.length}</div><div class="stat-sub">${(data.gastos||[]).length} totales en archivo</div></div>
-    <div class="stat-card"><div class="stat-label">Traspasos pendientes</div><div class="stat-value blue">${Object.keys(traspasoMap).length}</div><div class="stat-sub">${traspasos.length} mov. de traspaso</div></div>
-    <div class="stat-card"><div class="stat-label">Ya importados</div><div class="stat-value" style="color:var(--text3)">${totalYaExiste}</div><div class="stat-sub">Se ignorarán</div></div>
-  `;
-
-  let detalleHtml = '';
-  if (ventasNuevas.length)    detalleHtml += `✅ Se importarán <strong>${ventasNuevas.length}</strong> ventas nuevas al historial<br>`;
-  if (gastosNuevos.length)    detalleHtml += `✅ Se importarán <strong>${gastosNuevos.length}</strong> gastos nuevos<br>`;
-  if (apartadosNuevos.length) detalleHtml += `✅ Se importarán <strong>${apartadosNuevos.length}</strong> apartados nuevos<br>`;
-  if (histNuevo.length)       detalleHtml += `✅ Se añadirán <strong>${histNuevo.length}</strong> entradas al historial unificado<br>`;
-  if (totalYaExiste > 0)      detalleHtml += `<span style="color:var(--text3)">ℹ️ ${totalYaExiste} registros ya existían — se ignorarán automáticamente</span><br>`;
-  if (!totalNuevo && !Object.keys(traspasoMap).length) {
-    detalleHtml += `<span style="color:var(--accent)">⚠️ No hay datos nuevos para importar en este archivo.</span>`;
-  }
-  document.getElementById('fusion-detalle').innerHTML = detalleHtml || '<span style="color:var(--text3)">No hay datos nuevos para importar.</span>';
-
-  // ── Poblar tabla de ventas nuevas ──
-  const ventasTbody = document.getElementById('fusion-ventas-tbody');
-  if (ventasTbody) {
-    if (ventasNuevas.length) {
-      ventasTbody.innerHTML = ventasNuevas.map(v => {
-        const metodos = (v.metodosPago||[]).map(p=>p.metodo).join(', ') || v.metodoPago || '—';
-        const prods = (v.productos||[]).map(p=>p.desc||p.codigo).slice(0,3).join(', ') + ((v.productos||[]).length>3?'…':'');
-        return `<tr>
-          <td style="font-family:monospace">${esc(v.vale||'—')}</td>
-          <td>${v.fecha||'—'}</td>
-          <td>${v.hora||'—'}</td>
-          <td>${esc(v.vendedor||'—')}</td>
-          <td style="font-size:11px">${esc(metodos)}</td>
-          <td style="font-size:11px">${esc(prods||'—')}</td>
-          <td class="td-right"><strong>${fmt(v.precioTotal||0)}</strong></td>
-          <td><span class="badge-pill ${v.cancelada?'badge-red':'badge-green'}">${v.cancelada?'Cancelada':'OK'}</span></td>
-        </tr>`;
-      }).join('');
-    } else {
-      ventasTbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:16px">Sin ventas nuevas</td></tr>';
-    }
-  }
-
-  // ── Poblar tabla de gastos nuevos ──
-  const gastosTbody = document.getElementById('fusion-gastos-tbody');
-  if (gastosTbody) {
-    if (gastosNuevos.length) {
-      gastosTbody.innerHTML = gastosNuevos.map(g => `<tr>
-        <td>${g.fecha||'—'}</td>
-        <td>${esc(g.concepto||'—')}</td>
-        <td>${esc(getSucNombre(g.sucursal))}</td>
-        <td class="td-right" style="color:var(--red)"><strong>${fmt(g.monto||0)}</strong></td>
-        <td style="font-size:11px;color:var(--text3)">${esc(g.notas||'')}</td>
-      </tr>`).join('');
-    } else {
-      gastosTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:16px">Sin gastos nuevos</td></tr>';
-    }
-  }
-
-  // ── Poblar tabla de traspasos ──
-  const traspasoTbody = document.getElementById('fusion-traspasos-tbody');
-  const tids = Object.keys(traspasoMap);
-
-  if (traspasoTbody) {
-    if (tids.length) {
-      traspasoTbody.innerHTML = tids.map(tid => {
-        const movs = traspasoMap[tid];
-        const movSalida  = movs.find(m => m.subTipo === 'salida')  || movs[0];
-        const movEntrada = movs.find(m => m.subTipo === 'entrada') || movs[1] || movs[0];
-        const sucOrigenNombre  = getSucNombre(movSalida?.sucursal)  || movSalida?.sucursal  || '—';
-        const sucDestinoNombre = getSucNombre(movEntrada?.sucursal) || movEntrada?.sucursal || '(otra sucursal)';
-        const yaEnMatriz = !!DB.traspasoIds[tid];
-        const tidSafe = tid.replace(/[^a-z0-9]/gi,'');
-        // Extraer descripción limpia del producto
-        const descRaw = movSalida?.descripcion || '';
-        const descProd = descRaw.split('—')[0]?.replace('Traspaso →','').replace('Traspaso ←','').trim() || movSalida?.codigo || '—';
-
-        return `<tr>
-          <td>${movSalida?.fecha||'—'}</td>
-          <td style="font-size:12px">${esc(descProd)}</td>
-          <td class="td-right"><strong>${movSalida?.cantidad||'?'}</strong></td>
-          <td>${esc(sucOrigenNombre)}</td>
-          <td>${esc(sucDestinoNombre)}</td>
-          <td>${yaEnMatriz
-            ? '<span class="badge-pill badge-green">✅ Ya aplicado</span>'
-            : '<span class="badge-pill badge-accent">⏳ Pendiente</span>'}</td>
-          <td>
-            <select id="fusion-traspaso-accion-${tidSafe}" style="font-size:12px" ${yaEnMatriz?'disabled':''}>
-              <option value="aplicar">✅ Aplicar en inventario</option>
-              <option value="omitir">⛔ Omitir</option>
-            </select>
-          </td>
-        </tr>`;
-      }).join('');
-    } else {
-      traspasoTbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:16px">Sin traspasos pendientes</td></tr>';
-    }
-  }
-
-  // Guardar en variable global para aplicar después
-  _fusionPayload._analizado = { ventasNuevas, gastosNuevos, apartadosNuevos, histNuevo, traspasoMap };
-
-  document.getElementById('fusion-resumen').style.display = '';
-  document.getElementById('fusion-btn-aplicar').style.display = '';
-  document.getElementById('fusion-error').textContent = '';
-  document.getElementById('modalFusionSucursal').classList.add('open');
+  return { nuevas, actualizadas, existentes };
 }
 
-// ══════════════════════════
-// APLICAR FUSIÓN
-// ══════════════════════════
-function aplicarFusionSucursal() {
-  if (!_fusionPayload?._analizado) { alert('Carga primero un archivo'); return; }
-  ensureFusionFields();
-
-  const { ventasNuevas, gastosNuevos, apartadosNuevos, histNuevo, traspasoMap } = _fusionPayload._analizado;
-  const meta = _fusionPayload._meta;
-  let aplicados = 0;
-
-  // ── 1. Importar ventas nuevas (solo historial, NO tocar inventario Matriz) ──
-  ventasNuevas.forEach(v => {
-    DB.ventas.push({...v, _importadaDe: meta.sucursalId});
-    DB.fusionesAplicadas.push(v.uid);
-    aplicados++;
-  });
-
-  // ── 2. Importar gastos nuevos ──
-  gastosNuevos.forEach(g => {
-    DB.gastos.push({...g, _importadaDe: meta.sucursalId});
-    DB.fusionesAplicadas.push(g.uid);
-    aplicados++;
-  });
-
-  // ── 3. Importar apartados nuevos ──
-  apartadosNuevos.forEach(a => {
-    DB.apartados.push({...a, _importadaDe: meta.sucursalId});
-    DB.fusionesAplicadas.push(a.uid);
-    aplicados++;
-  });
-
-  // ── 4. Historial unificado ──
-  histNuevo.forEach(h => {
-    DB.historialUnificado.push({...h, _importadaDe: meta.sucursalId});
-    DB.fusionesAplicadas.push(h.uid);
-  });
-
-  // ── 5. Traspasos: aplicar movimiento de inventario UNA SOLA VEZ ──
-  const tids = Object.keys(traspasoMap);
-  let traspasoAplicados = 0;
-  let traspasoOmitidos  = 0;
-
-  tids.forEach(tid => {
-    const tidSafe = tid.replace(/[^a-z0-9]/gi,'');
-    const accionEl = document.getElementById(`fusion-traspaso-accion-${tidSafe}`);
-    const accion = accionEl ? accionEl.value : 'aplicar';
-
-    if (DB.traspasoIds[tid]) {
-      // Ya fue aplicado anteriormente
-      traspasoOmitidos++;
-      return;
+function analizarFusion(data) {
+  try {
+    if (usuarioActivo?.rol !== 'admin') { alert('Solo administradores pueden importar cortes de sucursal.'); return; }
+    if (!data || typeof data !== 'object' || data._meta?.tipo !== 'exportacion_sucursal') {
+      alert('El archivo no es una exportación de sucursal válida.'); return;
     }
+    ensureFusionFields();
+    PWEngine.asegurarEstructura(DB);
+    DB.fusionesAplicadas = Array.from(new Set(DB.fusionesAplicadas));
+    _fusionPayload = data; _fusionPlan = null;
+    const meta = data._meta;
+    const sucursalId = String(meta.sucursalId || '');
+    if (!sucursalId) { alert('El archivo no indica la sucursal de origen (falta _meta.sucursalId).'); return; }
 
-    if (accion === 'omitir') {
-      DB.traspasoIds[tid] = 'omitido';
-      traspasoOmitidos++;
-      return;
+    asegurarUIDsFusion(data);
+    const yaImportados = new Set(DB.fusionesAplicadas);
+    const ventas = clasificarRegistrosFusion(data.ventas, DB.ventas, yaImportados, sucursalId);
+    const gastos = clasificarRegistrosFusion(data.gastos, DB.gastos, yaImportados, sucursalId);
+    const apartados = clasificarRegistrosFusion(data.apartados, DB.apartados, yaImportados, sucursalId);
+    const hist = clasificarRegistrosFusion(data.historialUnificado, DB.historialUnificado, yaImportados, sucursalId);
+
+    // Plan de inventario (no muta DB): eventos nuevos ordenados cronológicamente,
+    // simulación de saldos y diferencias contra el inventario reportado.
+    const plan = PWEngine.planificarImportacion(DB, data, {});
+    _fusionPlan = plan;
+    const negativos = plan.timeline.filter(t => t.negativo).length;
+
+    document.getElementById('fusion-info').innerHTML = `
+      <strong style="color:var(--accent);font-size:15px">📦 ${esc(meta.sucursalNombre || getSucNombre(sucursalId))}</strong>
+      &nbsp;·&nbsp; Exportado: <strong>${meta.exportadoEn ? new Date(meta.exportadoEn).toLocaleString('es-MX') : '—'}</strong>
+      &nbsp;·&nbsp; Por: <strong>${esc(meta.exportadoPor || '—')}</strong>
+      &nbsp;·&nbsp; Paquete: <strong>${plan.esV2 ? 'v2 con kardex' : 'v1 (compatibilidad)'}</strong>
+    `;
+    document.getElementById('fusion-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Ventas nuevas</div><div class="stat-value green">${ventas.nuevas.length}</div><div class="stat-sub">${(data.ventas||[]).length} en archivo · ${ventas.actualizadas.length} actualizadas</div></div>
+      <div class="stat-card"><div class="stat-label">Gastos nuevos</div><div class="stat-value red">${gastos.nuevas.length}</div><div class="stat-sub">${(data.gastos||[]).length} en archivo · ${gastos.actualizadas.length} actualizados</div></div>
+      <div class="stat-card"><div class="stat-label">Movimientos de inventario nuevos</div><div class="stat-value blue">${plan.timeline.length}</div><div class="stat-sub">${plan.eventosDuplicados} ya aplicados · ${plan.eventosInvalidos} inválidos</div></div>
+      <div class="stat-card"><div class="stat-label">Ajustes por conciliación</div><div class="stat-value accent">${plan.diferencias.length}</div><div class="stat-sub">Diferencias contra el inventario reportado</div></div>
+    `;
+
+    let detalleHtml = '';
+    if (plan.esV2) detalleHtml += `✅ Paquete v2: incluye kardex. Los ${plan.timeline.length} movimientos nuevos se aplicarán en orden cronológico real.<br>`;
+    else detalleHtml += `⚠️ Paquete v1 sin kardex: se derivaron movimientos de ventas, apartados y traspasos, y se conciliará contra el inventario final reportado.<br>`;
+    if (ventas.nuevas.length) detalleHtml += `✅ Se importarán <strong>${ventas.nuevas.length}</strong> ventas nuevas.<br>`;
+    if (ventas.actualizadas.length) detalleHtml += `🔄 Se actualizarán <strong>${ventas.actualizadas.length}</strong> ventas ya importadas (p. ej. cancelaciones).<br>`;
+    if (gastos.nuevas.length || gastos.actualizadas.length) detalleHtml += `✅ Gastos: ${gastos.nuevas.length} nuevos, ${gastos.actualizadas.length} actualizados.<br>`;
+    if (apartados.nuevas.length || apartados.actualizadas.length) detalleHtml += `✅ Apartados: ${apartados.nuevas.length} nuevos, ${apartados.actualizadas.length} actualizados (abonos/estado).<br>`;
+    if (hist.nuevas.length || hist.actualizadas.length) detalleHtml += `✅ Historial: ${hist.nuevas.length} entradas nuevas, ${hist.actualizadas.length} actualizadas.<br>`;
+    if (plan.eventosDuplicados) detalleHtml += `<span style="color:var(--text3)">ℹ️ ${plan.eventosDuplicados} movimientos ya estaban aplicados y se ignorarán (no se descuenta dos veces).</span><br>`;
+    if (negativos) detalleHtml += `<span style="color:var(--accent)">⚠️ ${negativos} movimiento(s) dejan stock negativo de forma temporal o final. NO se recorta a cero: el saldo negativo queda visible y se compensa con las entradas posteriores.</span><br>`;
+    plan.advertencias.forEach(a => { detalleHtml += `<span style="color:var(--accent)">⚠️ ${esc(a)}</span><br>`; });
+    if (plan.diferencias.length) {
+      detalleHtml += `<div style="margin-top:8px;color:var(--accent)"><strong>Diferencias de inventario (calculado con eventos vs. reportado por la sucursal):</strong></div>`;
+      detalleHtml += `<div class="table-wrap" style="margin-top:6px;max-height:180px;overflow-y:auto"><table style="font-size:11px"><thead><tr><th>Producto</th><th>Sucursal</th><th class="td-right">Calculado</th><th class="td-right">Reportado</th><th class="td-right">Ajuste</th></tr></thead><tbody>` +
+        plan.diferencias.slice(0,60).map(d => `<tr><td>${esc((d.tipoProducto === 'rines' ? '⚙️ ' : '🔵 ') + d.codigo)}</td><td>${esc(getSucNombre(d.sucursal))}</td><td class="td-right">${d.calculado}</td><td class="td-right">${d.reportado}</td><td class="td-right" style="color:${d.diferencia>0?'var(--green)':'var(--red)'}">${d.diferencia>0?'+':''}${d.diferencia}</td></tr>`).join('') +
+        `</tbody></table></div>` + (plan.diferencias.length > 60 ? `<span style="color:var(--text3)">… y ${plan.diferencias.length-60} más</span>` : '');
+      detalleHtml += `<div style="margin-top:6px;font-size:11px;color:var(--text3)">Si dejas marcada «Conciliar inventario», esos ajustes se aplicarán como eventos de conciliación para que la matriz quede igual al inventario final reportado.</div>`;
     }
+    if (plan.soloEnMatriz.length) {
+      detalleHtml += `<div style="margin-top:8px;color:var(--text3)">ℹ️ ${plan.soloEnMatriz.length} producto(s) con stock en la matriz no aparecen en el reporte de la sucursal; se conservan sin cambios (revisa si la sucursal aún no recibe la actualización).</div>`;
+    }
+    if (!plan.timeline.length && !ventas.nuevas.length && !ventas.actualizadas.length && !gastos.nuevas.length && !gastos.actualizadas.length && !apartados.nuevas.length && !apartados.actualizadas.length && !hist.nuevas.length && !hist.actualizadas.length && !plan.diferencias.length) {
+      detalleHtml += `<span style="color:var(--accent)">⚠️ No hay datos nuevos para importar en este archivo.</span><br>`;
+    }
+    document.getElementById('fusion-detalle').innerHTML = detalleHtml || '<span style="color:var(--text3)">No hay datos nuevos para importar.</span>';
 
-    // Aplicar: buscar el movimiento de salida (origen) y de entrada (destino)
-    const movs = traspasoMap[tid];
-    movs.forEach(mov => {
-      const inv = (mov.tipoProducto === 'rines') ? DB.rines : DB.inventario;
-      const idx = inv.findIndex(i => i.codigo === mov.codigo && i.sucursal === mov.sucursal);
-
-      if (mov.subTipo === 'salida' || (mov.descripcion||'').includes('→')) {
-        // Salida de origen
-        if (idx >= 0) inv[idx].pz = Math.max(0, inv[idx].pz - (mov.cantidad||0));
+    // Tabla de ventas nuevas/actualizadas
+    const ventasTbody = document.getElementById('fusion-ventas-tbody');
+    if (ventasTbody) {
+      const mostrarVentas = [...ventas.nuevas.map(v=>({v,act:false})), ...ventas.actualizadas.map(v=>({v,act:true}))];
+      if (mostrarVentas.length) {
+        ventasTbody.innerHTML = mostrarVentas.map(({v,act}) => {
+          const metodos = (v.metodosPago||[]).map(p=>p.metodo).join(', ') || v.metodoPago || '—';
+          const prods = (v.productos||[]).map(p=>p.desc||p.codigo).slice(0,3).join(', ') + ((v.productos||[]).length>3?'…':'');
+          return `<tr>
+            <td style="font-family:monospace">${esc(v.vale||'—')}</td>
+            <td>${esc(v.fecha||'—')}</td>
+            <td>${esc(v.hora||'—')}</td>
+            <td>${esc(v.vendedor||'—')}</td>
+            <td style="font-size:11px">${esc(metodos)}</td>
+            <td style="font-size:11px">${esc(prods||'—')}</td>
+            <td class="td-right"><strong>${fmt(v.precioTotal||0)}</strong></td>
+            <td><span class="badge-pill ${v.cancelada?'badge-red':(act?'badge-blue':'badge-green')}">${v.cancelada?'Cancelada':(act?'Actualizada':'Nueva')}</span></td>
+          </tr>`;
+        }).join('');
       } else {
-        // Entrada a destino
-        if (idx >= 0) {
-          inv[idx].pz += (mov.cantidad||0);
-        } else {
-          // Crear el producto en la sucursal destino
-          const prodOrigen = inv.find(i => i.codigo === mov.codigo);
-          if (prodOrigen) {
-            inv.push({...prodOrigen, sucursal: mov.sucursal, pz: mov.cantidad||0, id: ''});
-          }
-        }
+        ventasTbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:16px">Sin ventas nuevas</td></tr>';
       }
+    }
 
-      addHistorial({
-        tipo: 'traspaso',
-        folio: mov.folio||'',
-        descripcion: `[FUSIÓN ${meta.sucursalNombre}] ${mov.descripcion||'Traspaso importado'}`,
-        sucursal: mov.sucursal,
-        usuario: getCurrentUserName(),
-        monto: 0,
+    // Tabla de gastos nuevos/actualizados
+    const gastosTbody = document.getElementById('fusion-gastos-tbody');
+    if (gastosTbody) {
+      const mostrarGastos = [...gastos.nuevas, ...gastos.actualizadas];
+      if (mostrarGastos.length) {
+        gastosTbody.innerHTML = mostrarGastos.map(g => `<tr>
+          <td>${esc(g.fecha||'—')}</td>
+          <td>${esc(g.concepto||'—')}</td>
+          <td>${esc(getSucNombre(g.sucursal))}</td>
+          <td class="td-right" style="color:var(--red)"><strong>${fmt(g.monto||0)}</strong></td>
+          <td style="font-size:11px;color:var(--text3)">${esc(g.notas||'')}</td>
+        </tr>`).join('');
+      } else {
+        gastosTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:16px">Sin gastos nuevos</td></tr>';
+      }
+    }
+
+    // Tabla del kardex a aplicar: orden cronológico real y saldo resultante.
+    const timelineTbody = document.getElementById('fusion-traspasos-tbody');
+    if (timelineTbody) {
+      const tipoBadge = {
+        venta:['badge-green','Venta'], devolucion_venta:['badge-red','Devolución'],
+        apartado:['badge-accent','Apartado'], cancelacion_apartado:['badge-red','Cancela apartado'],
+        entrada:['badge-blue','Entrada'], salida:['badge-accent','Salida'],
+        traspaso_salida:['badge-purple','Traspaso salida'], traspaso_entrada:['badge-purple','Traspaso entrada'],
+        cambio_entrada:['badge-blue','Cambio recibido'], conciliacion:['badge-accent','Conciliación'], ajuste:['badge-blue','Ajuste'],
+      };
+      if (plan.timeline.length) {
+        timelineTbody.innerHTML = plan.timeline.map(t => {
+          const ev = t.evento;
+          const tb = tipoBadge[ev.tipo] || ['badge-blue', ev.tipo];
+          const prodTxt = (ev.tipoProducto === 'rines' ? '⚙️ ' : '🔵 ') + ev.codigo + (ev.descripcionProducto ? ' · ' + ev.descripcionProducto : '');
+          return `<tr>
+            <td style="white-space:nowrap">${esc(ev.fecha)}<br><span style="color:var(--text3);font-size:10px">${esc(ev.hora||'')}</span></td>
+            <td><span class="badge-pill ${tb[0]}">${esc(tb[1])}</span></td>
+            <td style="font-size:12px">${esc(prodTxt)}</td>
+            <td class="td-right"><strong style="color:${ev.delta>0?'var(--green)':'var(--red)'}">${ev.delta>0?'+':''}${ev.delta}</strong></td>
+            <td>${esc(getSucNombre(ev.sucursal))}</td>
+            <td style="font-family:monospace;font-size:11px">${esc(ev.refFolio||ev.refId||'—')}</td>
+            <td><span class="badge-pill ${t.negativo?'badge-red':'badge-green'}" title="Stock antes: ${t.antes} → después: ${t.despues}">${t.antes} → ${t.despues}${t.negativo?' ⚠️':''}</span></td>
+          </tr>`;
+        }).join('');
+      } else {
+        timelineTbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:16px">Sin movimientos nuevos de inventario</td></tr>';
+      }
+    }
+
+    const chkReconciliar = document.getElementById('fusion-reconciliar');
+    if (chkReconciliar) chkReconciliar.checked = true;
+
+    document.getElementById('fusion-resumen').style.display = '';
+    document.getElementById('fusion-btn-aplicar').style.display = '';
+    document.getElementById('fusion-error').textContent = '';
+    document.getElementById('modalFusionSucursal').classList.add('open');
+  } catch (err) {
+    console.error(err);
+    alert('Error al analizar el archivo: ' + err.message);
+  }
+}
+
+function aplicarFusionSucursal() {
+  if (usuarioActivo?.rol !== 'admin') { alert('Solo administradores pueden aplicar la importación.'); return; }
+  if (!_fusionPayload?._meta) { alert('Carga primero un archivo'); return; }
+  ensureFusionFields();
+  PWEngine.asegurarEstructura(DB);
+  const data = _fusionPayload;
+  const meta = data._meta;
+  const respaldo = JSON.stringify(DB); // transacción lógica: si falla algo, se restaura
+  try {
+    asegurarUIDsFusion(data);
+    DB.fusionesAplicadas = Array.from(new Set(DB.fusionesAplicadas));
+    const yaImportados = new Set(DB.fusionesAplicadas);
+    const sucursalId = String(meta.sucursalId || '');
+
+    // Se recalcula el plan con el estado actual (no se confía en el preview cacheado).
+    const plan = PWEngine.planificarImportacion(DB, data, {});
+    const ahora = new Date();
+    const fecha = fechaLocal(ahora), hora = horaLocal(ahora);
+    const eventosConciliacion = (document.getElementById('fusion-reconciliar')?.checked !== false)
+      ? PWEngine.eventosDeConciliacion(plan.diferencias, meta, fecha, hora)
+      : [];
+
+    // 1) Inventario: eventos en orden cronológico, idempotentes por id.
+    const resInv = PWEngine.aplicarEventos(DB, [...plan.eventosNuevos, ...eventosConciliacion], { importadaDe: sucursalId });
+    const aplicadosEventos = resInv.aplicados.length;
+
+    // 2) Documentos: altas y actualizaciones (cancelaciones, abonos, estado de apartados).
+    let docsNuevos = 0, docsActualizados = 0, docsExistentes = 0;
+    const upsert = (remotos, clave) => {
+      const locales = DB[clave];
+      (remotos || []).forEach(r => {
+        if (!r || !r.uid) return;
+        const idx = locales.findIndex(x => x && x.uid === r.uid);
+        if (idx < 0) {
+          if (yaImportados.has(r.uid)) { docsExistentes++; return; }
+          locales.push({ ...r, _importadaDe: sucursalId });
+          DB.fusionesAplicadas.push(r.uid); yaImportados.add(r.uid);
+          docsNuevos++;
+        } else if (locales[idx]._importadaDe === sucursalId && locales[idx]._importadaDe !== undefined) {
+          if (JSON.stringify(sinMarcaImportacion(locales[idx])) !== JSON.stringify(sinMarcaImportacion(r))) {
+            locales[idx] = { ...r, _importadaDe: sucursalId };
+            docsActualizados++;
+          } else docsExistentes++;
+        } else docsExistentes++;
       });
+    };
+    upsert(data.ventas, 'ventas');
+    upsert(data.gastos, 'gastos');
+    upsert(data.apartados, 'apartados');
+    upsert(data.historialUnificado, 'historialUnificado');
+
+    // 3) Catálogos (por id/nombre, sin duplicar).
+    (data.sucursales || []).forEach(s => { if (s?.id && !DB.sucursales.find(x => x.id === s.id)) DB.sucursales.push({ id:s.id, nombre:s.nombre||s.id }); });
+    (data.proveedores || []).forEach(p => { if (p && !DB.proveedores.includes(p)) DB.proveedores.push(p); });
+    (data.vendedores || []).forEach(v => { if (v && !DB.vendedores.includes(v)) DB.vendedores.push(v); });
+    (data.metodosPago || []).forEach(m => { if (m?.nombre && !DB.metodosPago.find(x => x.nombre === m.nombre)) DB.metodosPago.push(m); });
+    (data.servicios || []).forEach(s => { if (s?.id && !DB.servicios.find(x => x.id === s.id || x.nombre === s.nombre)) DB.servicios.push(s); });
+
+    // 4) Bitácora de importaciones y entrada en el historial.
+    DB.importaciones.push({
+      id: genUID(), fecha: ahora.toISOString(), sucursalId, sucursalNombre: meta.sucursalNombre || getSucNombre(sucursalId),
+      version: meta.version || '1.0', exportadoEn: meta.exportadoEn || '', exportadoPor: meta.exportadoPor || '',
+      eventosAplicados: aplicadosEventos, conciliaciones: eventosConciliacion.length,
+      eventosDuplicados: plan.eventosDuplicados, registrosNuevos: docsNuevos, registrosActualizados: docsActualizados,
+      usuario: getCurrentUserName(),
+    });
+    addHistorial({
+      tipo: 'importacion', folio: 'Corte ' + (meta.sucursalNombre || sucursalId),
+      descripcion: `Importación de corte de ${meta.sucursalNombre || sucursalId}: ${aplicadosEventos} movimiento(s) de inventario aplicados (${eventosConciliacion.length} conciliación), ${docsNuevos} registro(s) nuevo(s), ${docsActualizados} actualizado(s).`,
+      sucursal: sucursalId, usuario: getCurrentUserName(), monto: 0,
     });
 
-    DB.traspasoIds[tid] = 'aplicado';
-    traspasoAplicados++;
-  });
-
-  // ── 6. Fusionar catálogos (proveedores, vendedores, métodos) sin duplicar ──
-  (_fusionPayload.proveedores||[]).forEach(p => {
-    if (p && !DB.proveedores.includes(p)) DB.proveedores.push(p);
-  });
-  (_fusionPayload.vendedores||[]).forEach(v => {
-    if (v && !DB.vendedores.includes(v)) DB.vendedores.push(v);
-  });
-  (_fusionPayload.metodosPago||[]).forEach(m => {
-    if (m?.nombre && !DB.metodosPago.find(x => x.nombre === m.nombre)) DB.metodosPago.push(m);
-  });
-
-  saveToStorage();
-  closeModal('modalFusionSucursal');
-  renderAll();
-  renderDashboard();
-
-  alert(
-    `✅ Fusión completada exitosamente.
-
-` +
-    `📊 Registros importados: ${aplicados}
-` +
-    `↔️ Traspasos aplicados al inventario: ${traspasoAplicados}
-` +
-    `⛔ Traspasos omitidos/ya existentes: ${traspasoOmitidos}
-
-` +
-    `Los datos ya existentes fueron ignorados automáticamente.`
-  );
-  _fusionPayload = null;
+    if (!saveToStorage()) throw new Error('No se pudo guardar en el almacenamiento local (posiblemente lleno).');
+    closeModal('modalFusionSucursal');
+    _fusionPayload = null; _fusionPlan = null;
+    renderAll(); refreshSelectsGlobal(); renderDashboard(); applyRoleUI();
+    const negativosFinales = resInv.aplicados.filter(r => r.stockDespues < 0).length;
+    alert(
+      `✅ Importación aplicada.\n\n` +
+      `📦 Sucursal: ${meta.sucursalNombre || sucursalId}\n` +
+      `📊 Documentos: ${docsNuevos} nuevos, ${docsActualizados} actualizados, ${docsExistentes} ya existían.\n` +
+      `📦 Movimientos de inventario aplicados: ${aplicadosEventos} (incluye ${eventosConciliacion.length} ajuste(s) de conciliación).\n` +
+      `🔁 Movimientos ya aplicados ignorados: ${plan.eventosDuplicados}.\n` +
+      (negativosFinales ? `⚠️ ${negativosFinales} movimiento(s) dejaron stock negativo. Revísalo en Inventario; no se recortó a cero.\n` : '') +
+      `\nEl inventario se actualizó en orden cronológico. Los duplicados se ignoran automáticamente.`
+    );
+  } catch (err) {
+    console.error(err);
+    try { DB = JSON.parse(respaldo); } catch (e2) {}
+    const errEl = document.getElementById('fusion-error'); if (errEl) errEl.textContent = 'No se aplicó nada: ' + err.message;
+    alert('❌ No se pudo aplicar la importación. No se hizo ningún cambio.\n' + err.message);
+  }
 }
 
-// ══════════════════════════
 // PARCHE: asignar UID y traspasoId al registrar traspasos
 // ══════════════════════════
 // Se llama desde saveTraspaso() — ver código abajo
@@ -6740,9 +7129,10 @@ function startAutoRefresh() {
     const badge=document.getElementById('dateBadge');
     if(badge){
       const now=new Date();
-      badge.textContent=now.toLocaleDateString('es-MX',{weekday:'short',year:'numeric',month:'short',day:'numeric'})+' · '+now.toTimeString().slice(0,5);
+    badge.textContent=now.toLocaleDateString('es-MX',{weekday:'short',year:'numeric',month:'short',day:'numeric'})+' · '+horaLocal(now);
     }
   }, 60000);
+  if (typeof cloudEnsureAutoTimer === 'function') cloudEnsureAutoTimer();
 }
 
 document.addEventListener('visibilitychange',()=>{
@@ -6756,6 +7146,298 @@ window.addEventListener('focus',()=>{
   const overlay=document.getElementById('login-overlay');
   if(!overlay||overlay.style.display==='none') refreshActiveSection();
 });
+
+// ══════════════════════════════════════════════════════════════
+// NUBE / SUPABASE — autenticación y sincronización offline-first
+// ══════════════════════════════════════════════════════════════
+function cloudConfig(){ return window.PW_CONFIG || {}; }
+function cloudConfigured(){ return !!(cloudConfig().supabaseUrl && cloudConfig().supabaseKey && window.PWCloud); }
+function cloudClient(){
+  if(!cloudConfigured()) throw new Error('Supabase no está configurado (falta pw-config.js).');
+  if(!PW_CLOUD_CLIENT){
+    const fetchImpl = window.fetch ? window.fetch.bind(window) : null;
+    PW_CLOUD_CLIENT = PWCloud.createClient({
+      url: cloudConfig().supabaseUrl, key: cloudConfig().supabaseKey,
+      storage: window.localStorage, fetchImpl: fetchImpl,
+    });
+  }
+  return PW_CLOUD_CLIENT;
+}
+function cloudCachedProfile(){ try { return cloudClient().getCachedProfile(); } catch(e){ return null; } }
+function cloudEnsureManager(){
+  if(!PW_SYNC){
+    PW_SYNC = PWCloud.createSyncManager({
+      client: cloudClient(), getDB: () => DB, save: saveToStorage, engine: PWEngine,
+      onProgress: (msg) => { _cloudLastUi.detalle = msg; const lg=document.getElementById('cloud-sync-log'); if(lg) lg.textContent='⏳ '+msg; },
+    });
+  }
+  return PW_SYNC;
+}
+function cloudFriendlyError(e){
+  if(!e) return 'Error desconocido';
+  if(e.code==='network_error' || e.status===0) return 'Sin conexión con Supabase. Los datos quedan guardados localmente y se enviarán al recuperar internet.';
+  if(e.status===401) return 'La sesión de nube expiró o la contraseña es incorrecta. Vuelve a iniciar sesión.';
+  if(e.status===403) return 'Permiso denegado: '+e.message;
+  if(e.code==='profile_missing_or_inactive') return 'Tu perfil de nube no existe o está inactivo. Pide al administrador que lo configure.';
+  return e.message || String(e);
+}
+function cloudUpdateLoginEntry(){
+  const toggle=document.getElementById('login-cloud-toggle');
+  const off=document.getElementById('login-cloud-offline');
+  if(!toggle) return;
+  toggle.style.display=cloudConfigured()?'':'none';
+  let prof=null, signed=false;
+  try { prof=cloudCachedProfile(); signed=!!(prof && cloudClient().isSignedIn()); } catch(e){}
+  if(off){
+    if(signed && prof){ off.style.display=''; off.textContent='☁️ Entrar sin conexión como '+(prof.full_name||prof.email||'usuario')+(prof.branch_id?' · '+getSucNombre(prof.branch_id):''); }
+    else off.style.display='none';
+  }
+  cloudRefreshUI();
+}
+function cloudShowLoginStep(){
+  ['login-step-user','login-step-pin'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display='none'; });
+  const step=document.getElementById('login-step-cloud'); if(step) step.style.display='';
+  document.getElementById('cloud-login-msg').textContent='';
+  setTimeout(()=>document.getElementById('cloud-login-email')?.focus(),50);
+}
+function cloudBackToLocal(){
+  const c=document.getElementById('login-step-cloud'); if(c) c.style.display='none';
+  const u=document.getElementById('login-step-user'); if(u) u.style.display='';
+  cloudUpdateLoginEntry();
+}
+function cloudSetLoginMsg(msg,color){ const el=document.getElementById('cloud-login-msg'); if(el){ el.style.color=color||'var(--red)'; el.textContent=msg||''; } }
+async function cloudLoginFromOverlay(){
+  const email=document.getElementById('cloud-login-email')?.value.trim()||'';
+  const pass=document.getElementById('cloud-login-password')?.value||'';
+  if(!email||!pass){ cloudSetLoginMsg('Escribe tu correo y contraseña.'); return; }
+  const btn=document.getElementById('cloud-login-submit'); if(btn) btn.disabled=true;
+  cloudSetLoginMsg('Conectando con Supabase…','var(--text2)');
+  try{
+    const out=await cloudClient().signIn(email,pass);
+    cloudSetLoginMsg('');
+    document.getElementById('cloud-login-password').value='';
+    await cloudStartWithProfile(out.profile,{offline:false});
+  }catch(e){
+    cloudSetLoginMsg(cloudFriendlyError(e));
+  }finally{ if(btn) btn.disabled=false; }
+}
+async function cloudContinueOffline(){
+  let prof=null; try{ prof=cloudCachedProfile(); }catch(e){}
+  if(!prof){ cloudSetLoginMsg('No hay sesión de nube guardada en este dispositivo.'); return; }
+  await cloudStartWithProfile(prof,{offline:true});
+}
+async function cloudStartWithProfile(profile,opts){
+  opts=opts||{};
+  usuarioActivo={ id:'cloud-'+profile.id, nombre:profile.full_name||profile.email||'Usuario nube', rol:profile.role==='admin'?'admin':'usuario', sucursal:profile.branch_id||'', cloud:true };
+  document.getElementById('login-overlay').style.display='none';
+  init(); addProductRow(); addPaymentRow(); applyRoleUI();
+  // Asegurar que la sucursal del perfil exista localmente antes de seleccionarla.
+  if(profile.branch_id && !DB.sucursales.some(s=>s.id===profile.branch_id)) DB.sucursales.push({id:profile.branch_id,nombre:profile.branch_id});
+  if(profile.branch_id){
+    const invSel=document.getElementById('inv-suc-selector'); if(invSel) invSel.value=profile.branch_id;
+    const gastoSel=document.getElementById('gasto-sucursal'); if(gastoSel) gastoSel.value=profile.branch_id;
+    const b=DB.sucursales.find(s=>s.id===profile.branch_id); if(b) document.getElementById('sucursalBadge').textContent=b.nombre.toUpperCase();
+  }
+  startAutoRefresh(); cloudEnsureManager(); cloudRefreshUI();
+  await cloudAfterLogin(profile,opts.offline);
+}
+function cloudHasLocalOperationalData(){
+  return (DB.inventario||[]).length + (DB.rines||[]).length + (DB.ventas||[]).length + (DB.gastos||[]).length + (DB.apartados||[]).length > 0;
+}
+async function cloudAfterLogin(profile,offline){
+  cloudRefreshUI();
+  if(offline){ _cloudLastUi.error=''; _cloudLastUi.detalle='Modo sin conexión: trabajando con la copia local. Se sincronizará al recuperar internet.'; cloudRefreshUI(); return; }
+  if(profile.role!=='admin'){
+    const st=DB._sync||{};
+    if(!st.bootstrappedAt && !st.lastSyncAt){
+      const tieneDatos=cloudHasLocalOperationalData();
+      const ok=!tieneDatos || confirm('Este dispositivo ya tiene datos locales y se va a vincular con la nube por primera vez.\n\nSe REEMPLAZARÁN el inventario, las ventas, gastos, apartados, cortes y eventos locales por el estado central de tu sucursal. Si tienes movimientos locales sin enviar a la matriz, cancela, respáldalos/envíalos primero.\n\n¿Descargar el estado central y continuar?');
+      if(!ok){ _cloudLastUi.error='Vinculación cancelada. Sigues trabajando en modo local; vuelve a iniciar sesión cuando quieras descargar el estado central.'; cloudRefreshUI(); return; }
+      try{
+        _cloudSyncBusy=true; _cloudLastUi.detalle='Descargando estado central de tu sucursal…'; cloudRefreshUI();
+        const res=await cloudEnsureManager().bootstrapFromCloud();
+        cloudAfterDataReplaced();
+        alert('✅ Dispositivo vinculado a la nube.\nInventario descargado: '+(res.products||0)+' producto(s). Ya puedes trabajar; lo que registres se sincronizará automáticamente.');
+      }catch(e){ const msg=cloudFriendlyError(e); if(DB._sync) DB._sync.lastError=msg; _cloudLastUi.error=msg; cloudRefreshUI(); alert('No se pudo descargar el estado central: '+msg); return; }
+      finally{ _cloudSyncBusy=false; cloudRefreshUI(); }
+    }
+    await cloudSyncNow({silent:true});
+  } else {
+    if(DB._sync && (DB._sync.seededToCloud || DB._sync.bootstrappedAt)) await cloudSyncNow({silent:true});
+    else { _cloudLastUi.detalle='Sesión de administrador iniciada. Si esta es la matriz, ve a Configuración → Datos → Nube y pulsa «Sembrar nube desde esta matriz».'; cloudRefreshUI(); }
+  }
+}
+function cloudAfterDataReplaced(){
+  try{ loadFromStorage(); }catch(e){}
+  if(usuarioActivo?.sucursal && !DB.sucursales.some(s=>s.id===usuarioActivo.sucursal)) DB.sucursales.push({id:usuarioActivo.sucursal,nombre:usuarioActivo.sucursal});
+  renderAll(); refreshSelectsGlobal(); applyRoleUI();
+  try{ refreshActiveSection(); renderDashboard(); }catch(e){ console.warn(e); }
+  cloudRefreshUI();
+}
+function cloudSummaryText(res){
+  if(!res) return '';
+  return `Subidos: ${res.eventsPushed||0} movimiento(s), ${res.docsPushed||0} documento(s)${res.tombstones?' + '+res.tombstones+' baja(s)':''}. Recibidos: ${res.eventsPulled||0} evento(s) (${res.eventsApplied||0} aplicados), ${res.docsPulled||0} documento(s) (${res.docsApplied||0} aplicados, ${res.docsDeleted||0} eliminados).` + (res.seededBalances?' Saldos iniciales fijados.':'');
+}
+function cloudRefreshUI(){
+  const badge=document.getElementById('cloudStatusBadge');
+  let prof=null, configured=cloudConfigured(), signed=false;
+  if(configured){ try{ prof=cloudCachedProfile(); signed=!!(prof && cloudClient().isSignedIn()); }catch(e){} }
+  const st=DB && DB._sync ? DB._sync : {};
+  let label='☁️ Local', color='var(--text2)', title='Modo local';
+  if(!configured){ label='☁️ Sin configurar'; }
+  else if(!signed || !prof){ label='☁️ Local'; title='Sin sesión de nube. Inicia sesión para sincronizar.'; }
+  else if(_cloudSyncBusy){ label='☁️ Sincronizando…'; color='var(--accent)'; title='Sincronizando con Supabase'; }
+  else if(st.lastError){ label='☁️ Error de sync'; color='var(--red)'; title=st.lastError; }
+  else if(prof.role==='admin' && !st.seededToCloud && !st.bootstrappedAt){ label='☁️ Configurar nube'; color='var(--accent)'; title='Pulsa «Sembrar nube desde esta matriz» en Configuración → Datos.'; }
+  else if(typeof navigator!=='undefined' && navigator.onLine===false){ label='☁️ Sin internet'; color='var(--accent)'; title='Trabajando offline; se sincronizará al recuperar conexión.'; }
+  else if(st.lastSyncAt){ label='☁️ Al día'; color='var(--green)'; title='Última sincronización: '+new Date(st.lastSyncAt).toLocaleString('es-MX'); }
+  else { label='☁️ Pendiente'; color='var(--accent)'; title='Sesión iniciada; falta sincronizar.'; }
+  if(badge){ badge.textContent=label; badge.style.color=color; badge.title=title; }
+
+  const loginBox=document.getElementById('cloud-login-box');
+  const sessionBox=document.getElementById('cloud-session-box');
+  if(loginBox) loginBox.style.display=signed?'none':'';
+  if(sessionBox) sessionBox.style.display=signed?'':'none';
+  const stateEl=document.getElementById('cloud-card-state');
+  if(stateEl){ stateEl.textContent=label.replace('☁️ ','').toUpperCase(); stateEl.style.color=color; }
+  if(signed && prof){
+    const info=document.getElementById('cloud-user-info');
+    if(info){
+      const pend=(DB.eventos||[]).filter(e=>!e._syncAt).length;
+      const last=st.lastSyncAt?new Date(st.lastSyncAt).toLocaleString('es-MX'):'nunca';
+      info.innerHTML=`<strong style="color:var(--accent)">${esc(prof.full_name||prof.email)}</strong> · ${esc(prof.email||'')}<br>`+
+        `Rol: <strong>${prof.role==='admin'?'Administrador / matriz':'Usuario de sucursal'}</strong>${prof.branch_id?' · Sucursal: <strong>'+esc(getSucNombre(prof.branch_id))+'</strong>':''}<br>`+
+        `<span style="color:var(--text3);font-size:11px">Última sincronización: ${esc(last)} · Movimientos locales pendientes: ${pend}</span>`;
+    }
+  }
+  const btnSeed=document.getElementById('cloud-btn-seed');
+  const btnBoot=document.getElementById('cloud-btn-bootstrap');
+  if(btnSeed) btnSeed.style.display=(signed && prof?.role==='admin')?'':'none';
+  if(btnBoot) btnBoot.style.display=(signed && prof?.role==='admin')?'':'none';
+  const errEl=document.getElementById('cloud-sync-error');
+  if(errEl) errEl.textContent=st.lastError || _cloudLastUi.error || '';
+  const logEl=document.getElementById('cloud-sync-log');
+  if(logEl && !_cloudSyncBusy){
+    if(st.lastSummary && st.lastSyncAt) logEl.textContent='Última sincronización: '+new Date(st.lastSyncAt).toLocaleString('es-MX')+'\n'+cloudSummaryText(st.lastSummary);
+    else if(_cloudLastUi.detalle) logEl.textContent=_cloudLastUi.detalle;
+    else logEl.textContent='';
+  }
+}
+async function cloudSignInFromConfig(){
+  const email=document.getElementById('cloud-email')?.value.trim()||'';
+  const pass=document.getElementById('cloud-password')?.value||'';
+  if(!email||!pass){ alert('Escribe el correo y la contraseña de tu usuario en la nube.'); return; }
+  const btn=document.getElementById('cloud-btn-signin'); if(btn){ btn.disabled=true; btn.textContent='Conectando…'; }
+  try{
+    const out=await cloudClient().signIn(email,pass);
+    document.getElementById('cloud-password').value='';
+    PW_SYNC=null; _cloudLastUi.error=''; _cloudLastUi.detalle='';
+    cloudEnsureManager(); cloudRefreshUI();
+    if(out.profile.role==='admin' && !(DB._sync && (DB._sync.seededToCloud||DB._sync.bootstrappedAt))){
+      alert('✅ Sesión de nube iniciada como administrador.\n\nSi esta es la matriz, pulsa «Sembrar nube desde esta matriz» para publicar catálogo, documentos, kardex y saldos iniciales. En sucursales no debes sembrar.');
+    } else {
+      await cloudAfterLogin(out.profile,false);
+    }
+  }catch(e){ alert('No se pudo iniciar sesión: '+cloudFriendlyError(e)); }
+  finally{ if(btn){ btn.disabled=false; btn.textContent='☁️ Iniciar sesión'; } cloudRefreshUI(); }
+}
+async function cloudSignOut(){
+  if(!confirm('¿Cerrar la sesión de nube en este dispositivo?\n\nLos datos locales permanecen. Los cambios pendientes no se enviarán hasta volver a iniciar sesión.')) return;
+  try{ await cloudClient().signOut(); }catch(e){}
+  PW_SYNC=null; _cloudLastUi.error=''; _cloudLastUi.detalle='Sesión de nube cerrada.';
+  if(_cloudAutoTimer){ clearInterval(_cloudAutoTimer); _cloudAutoTimer=null; }
+  cloudRefreshUI(); cloudUpdateLoginEntry();
+  alert('Sesión de nube cerrada.');
+}
+async function cloudSyncNow(opts){
+  opts=opts||{};
+  if(!cloudConfigured()){ if(opts.manual) alert('Supabase no está configurado.'); return null; }
+  if(!cloudClient().isSignedIn()){ if(opts.manual) alert('Primero inicia sesión en la nube.'); return null; }
+  if(_cloudSyncBusy){ if(opts.manual) alert('Ya hay una sincronización en curso.'); return null; }
+  const prof=cloudCachedProfile();
+  if(prof?.role==='admin' && !(opts.managerOpts && opts.managerOpts.seedBalances) && !(DB._sync && (DB._sync.seededToCloud||DB._sync.bootstrappedAt))){
+    if(opts.manual) alert('La nube todavía no está sembrada desde la matriz.\n\nPulsa primero «Sembrar nube desde esta matriz».');
+    return null;
+  }
+  _cloudSyncBusy=true; _cloudLastUi.error=''; cloudRefreshUI();
+  try{
+    const res=await cloudEnsureManager().sync(opts.managerOpts||{});
+    if(DB._sync){ DB._sync.lastError=null; saveToStorage(); }
+    if(typeof opts.after==='function') opts.after(res);
+    _cloudLastUi.error='';
+    cloudRefreshUI();
+    try{ refreshActiveSection(); }catch(e){}
+    cloudRefreshUI();
+    if(opts.manual) alert('✅ Sincronización completada.\n\n'+cloudSummaryText(res));
+    return res;
+  }catch(e){
+    const msg=cloudFriendlyError(e);
+    if(DB._sync){ DB._sync.lastError=msg; try{ saveToStorage(); }catch(_){} }
+    _cloudLastUi.error=msg; cloudRefreshUI();
+    if(opts.manual || !opts.silent) alert('No se pudo sincronizar: '+msg);
+    return null;
+  }finally{ _cloudSyncBusy=false; cloudRefreshUI(); }
+}
+function cloudSyncManual(){ cloudSyncNow({manual:true}); }
+async function cloudSeedFromLocal(){
+  if(!cloudConfigured() || !cloudClient().isSignedIn()){ alert('Inicia sesión en la nube como administrador.'); return; }
+  const prof=cloudCachedProfile();
+  if(prof?.role!=='admin'){ alert('Solo un administrador de la matriz puede sembrar la nube.'); return; }
+  const nProd=(DB.inventario||[]).length+(DB.rines||[]).length;
+  if(!confirm('Vas a publicar en Supabase:\n• '+(DB.sucursales||[]).length+' sucursal(es)\n• '+nProd+' producto(s)/saldo(s)\n• '+(DB.ventas||[]).length+' venta(s), '+(DB.gastos||[]).length+' gasto(s), '+(DB.apartados||[]).length+' apartado(s)\n• '+(DB.eventos||[]).length+' evento(s) de kardex\n\nSe fijarán los saldos de la nube iguales al inventario actual de esta matriz. Hazlo UNA sola vez, desde la matriz, con el inventario ya cuadrado.\n\n¿Continuar?')) return;
+  if(_cloudSyncBusy){ alert('Ya hay una sincronización en curso.'); return; }
+  const backupName='peters_wheels_backup_antes_de_nube_'+fechaLocal()+'.json';
+  downloadFile(backupName, JSON.stringify(DB,null,2), 'application/json');
+  const res=await cloudSyncNow({manual:false,managerOpts:{seedBalances:true},after:(r)=>{ if(DB._sync){ DB._sync.seededToCloud=true; DB._sync.seededAt=new Date().toISOString(); saveToStorage(); } }});
+  if(res){
+    alert('✅ Nube sembrada desde la matriz.\n\n'+cloudSummaryText(res)+'\n\nAhora las sucursales pueden iniciar sesión con sus usuarios de Supabase para descargar su inventario y sincronizar.');
+  }
+}
+async function cloudBootstrapThisDevice(){
+  if(!cloudConfigured() || !cloudClient().isSignedIn()){ alert('Inicia sesión en la nube como administrador.'); return; }
+  const prof=cloudCachedProfile();
+  if(prof?.role!=='admin'){ alert('Solo un administrador puede descargar el estado completo.'); return; }
+  if(_cloudSyncBusy){ alert('Ya hay una sincronización en curso.'); return; }
+  if(!confirm('⚠️ Esto REEMPLAZA el inventario, ventas, gastos, apartados, cortes y eventos de este dispositivo con lo que hay en la nube.\n\nÚsalo solo en un dispositivo nuevo o después de sincronizar lo pendiente. Se descargará primero un respaldo JSON de tu base local.\n\n¿Continuar?')) return;
+  downloadFile('peters_wheels_backup_antes_de_descargar_nube_'+fechaLocal()+'.json', JSON.stringify(DB,null,2), 'application/json');
+  _cloudSyncBusy=true; _cloudLastUi.error=''; cloudRefreshUI();
+  try{
+    const res=await cloudEnsureManager().bootstrapFromCloud();
+    _cloudLastUi.detalle='Estado central descargado: '+res.products+' productos, '+res.events+' eventos, '+res.documents+' documentos.';
+    cloudAfterDataReplaced();
+    alert('✅ Estado central descargado.\n'+res.products+' producto(s), '+res.events+' evento(s), '+res.documents+' documento(s).');
+  }catch(e){ const msg=cloudFriendlyError(e); if(DB._sync) DB._sync.lastError=msg; _cloudLastUi.error=msg; alert('No se pudo descargar: '+msg); }
+  finally{ _cloudSyncBusy=false; cloudRefreshUI(); }
+}
+function cloudTopAction(){
+  if(!cloudConfigured()){ alert('Supabase no está configurado en pw-config.js.'); return; }
+  const prof=cloudCachedProfile();
+  if(!prof || !cloudClient().isSignedIn()){
+    alert('No hay sesión de nube en este dispositivo.\n\n• Administrador: inicia sesión en Configuración → Datos → Nube.\n• Sucursal: cierra sesión local y usa «Iniciar sesión en la nube (Supabase)».');
+    return;
+  }
+  if(prof.role==='admin' && !(DB._sync && (DB._sync.seededToCloud||DB._sync.bootstrappedAt))){
+    alert('La nube aún no está sembrada. Ve a Configuración → Datos → Nube y pulsa «Sembrar nube desde esta matriz».');
+    return;
+  }
+  cloudSyncNow({manual:true});
+}
+function cloudEnsureAutoTimer(){
+  if(_cloudAutoTimer){ clearInterval(_cloudAutoTimer); _cloudAutoTimer=null; }
+  const cfg=cloudConfig();
+  if(!cfg.syncEnabled || !cloudConfigured()) return;
+  _cloudAutoTimer=setInterval(()=>{
+    const overlay=document.getElementById('login-overlay');
+    if(overlay && overlay.style.display!=='none') return;
+    let prof=null; try{ prof=cloudCachedProfile(); if(!prof || !cloudClient().isSignedIn()) return; }catch(e){ return; }
+    if(typeof navigator!=='undefined' && navigator.onLine===false) return;
+    if(prof.role==='admin' && !(DB._sync && (DB._sync.seededToCloud||DB._sync.bootstrappedAt))) return;
+    if(_cloudSyncBusy) return;
+    cloudSyncNow({silent:true});
+  }, Number(cfg.syncIntervalMs)||30000);
+}
+window.addEventListener('online',()=>{ setTimeout(()=>cloudSyncNow({silent:true}),1500); });
+window.addEventListener('offline',()=>{ cloudRefreshUI(); });
 
 // ══════════════════════════════════════════════════════════════
 // START — PIN check first, then init
@@ -6772,9 +7454,15 @@ window.addEventListener('focus',()=>{
     <!-- Info del archivo -->
     <div id="fusion-info" style="background:var(--surface2);border-radius:8px;padding:12px 16px;margin-bottom:12px;font-size:13px;line-height:1.7"></div>
 
-    <!-- Aviso importante: NO borra datos -->
+    <!-- Aviso importante -->
     <div class="alert alert-warning" style="font-size:12px;margin-bottom:12px">
-      🛡️ <strong>Esta operación es segura:</strong> solo <u>agrega</u> registros nuevos a la Matriz. No borra ni modifica ventas, gastos ni inventario ya existente. Los registros duplicados se detectan automáticamente y se ignoran. Puedes cargar el mismo archivo varias veces sin problema.
+      🛡️ <strong>Importación idempotente:</strong> los registros y movimientos se identifican por UID; si cargas el mismo archivo otra vez no se duplican ventas, gastos ni descuentos de inventario. El inventario de la Matriz se actualiza con el kardex (ventas, compras, apartados, traspasos) aplicado en <u>orden cronológico real</u>. Las cancelaciones y abonos de un corte posterior se reflejan al reimportar.
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;letter-spacing:0;font-size:12px;color:var(--text)">
+        <input type="checkbox" id="fusion-reconciliar" checked style="width:auto;accent-color:var(--accent)">
+        <span><strong>Conciliar inventario</strong> contra el conteo final reportado por la sucursal (aplica ajustes solo por las diferencias). Desmárcalo si la Matriz tiene movimientos posteriores que la sucursal aún no conoce.</span>
+      </label>
     </div>
 
     <!-- Resumen estadístico -->
@@ -6785,7 +7473,7 @@ window.addEventListener('focus',()=>{
       <div class="tabs" style="margin-bottom:0">
         <div class="tab active" onclick="switchTab(this,'fusion-tab-ventas')">🧾 Ventas nuevas</div>
         <div class="tab" onclick="switchTab(this,'fusion-tab-gastos')">💸 Gastos nuevos</div>
-        <div class="tab" onclick="switchTab(this,'fusion-tab-traspasos')">↔️ Traspasos</div>
+        <div class="tab" onclick="switchTab(this,'fusion-tab-traspasos')">📦 Inventario (kardex)</div>
         <div class="tab" onclick="switchTab(this,'fusion-tab-resumen')">📋 Resumen</div>
       </div>
 
@@ -6809,16 +7497,16 @@ window.addEventListener('focus',()=>{
         </div>
       </div>
 
-      <!-- TAB: Traspasos pendientes -->
+      <!-- TAB: Movimientos de inventario a aplicar -->
       <div id="fusion-tab-traspasos" style="display:none;margin-top:12px">
         <div style="font-size:12px;color:var(--text2);margin-bottom:8px">
-          Revisa cada traspaso. Si la Matriz ya lo registró manualmente, selecciona <strong>Omitir</strong> para no duplicar el movimiento de inventario.
+          Movimientos nuevos ordenados por fecha y hora real. La última columna muestra el stock resultante de cada producto; si queda negativo se marca en rojo y <strong>no se recorta a cero</strong>. Los traspasos se aplican completos (salida en origen + entrada en destino).
         </div>
         <div class="table-wrap" style="max-height:280px;overflow-y:auto">
           <table style="font-size:12px">
             <thead><tr>
-              <th>Fecha</th><th>Código / Producto</th><th class="td-right">Cant</th>
-              <th>Origen</th><th>Destino</th><th>Estado Matriz</th><th>Acción</th>
+              <th>Fecha / Hora</th><th>Tipo</th><th>Producto</th><th class="td-right">Movimiento</th>
+              <th>Sucursal</th><th>Referencia</th><th>Stock (antes → después)</th>
             </tr></thead>
             <tbody id="fusion-traspasos-tbody"></tbody>
           </table>
