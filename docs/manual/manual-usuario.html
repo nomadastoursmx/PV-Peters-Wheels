@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Manual de Usuario — Peters Wheels</title>
+<meta name="author" content="Peters Wheels">
+<meta name="description" content="Manual de usuario del sistema de gestión Peters Wheels: matriz, sucursales, punto de venta, inventario, corte de caja y sincronización con Supabase.">
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{margin:0;padding:0;background:#fff;color:#1b2a35;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:9.5pt;line-height:1.42}
+.page{width:210mm;height:296.6mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page}
+.page:last-child{page-break-after:auto;break-after:auto}
+.page.cream{background:#fbf8f1}
+.page.dark{background:#14212b;color:#edf1f5}
+.page-head{position:absolute;top:8mm;left:16mm;right:16mm;height:8mm;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.2pt solid #d9c7a4;padding-bottom:1.8mm;font-size:7.3pt;letter-spacing:.13em;text-transform:uppercase;color:#7c8791;font-weight:600}
+.page-head .brand{color:#14212b;font-weight:700}
+.page-head .brand span{color:#b8842d}
+.content{position:absolute;top:20mm;left:16mm;right:16mm;bottom:15mm}
+.page-foot{position:absolute;left:16mm;right:16mm;bottom:6mm;display:flex;align-items:center;justify-content:space-between;border-top:.5pt solid #ddd6c8;padding-top:2mm;font-size:7.3pt;color:#7f8b95}
+.page-foot b{color:#14212b;font-weight:700;letter-spacing:.05em}
+.page-num{display:inline-flex;align-items:center;justify-content:center;min-width:8mm;height:5mm;border-radius:3mm;background:#14212b;color:#fff;font-size:7pt;font-weight:700;letter-spacing:.05em}
+h1{font-size:26pt;line-height:1.08;margin:0 0 4mm;color:#14212b;letter-spacing:-.02em}
+h2{font-size:19pt;line-height:1.12;margin:1.5mm 0 2mm;color:#14212b;letter-spacing:-.01em}
+h3{font-size:11.3pt;margin:0 0 1.8mm;color:#14212b}
+h4{font-size:9.3pt;margin:0 0 1mm;color:#14212b;text-transform:uppercase;letter-spacing:.07em}
+p{margin:0 0 2.4mm}
+ul,ol{margin:0 0 2.4mm;padding-left:5mm}
+li{margin-bottom:1.1mm}
+strong{color:#14212b}
+.lead{font-size:10.5pt;color:#4d5d6b;line-height:1.5;margin-bottom:3.5mm}
+.eyebrow{font-size:7.8pt;letter-spacing:.16em;text-transform:uppercase;color:#a67b2e;font-weight:700;margin-bottom:1mm}
+.small{font-size:8pt;color:#61717f}
+.tiny{font-size:7.2pt;color:#7f8c96}
+.gold{color:#b8842d}.green{color:#1f7a54}.red{color:#b23c35}.blue{color:#225b89}
+.center{text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:3.5mm}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+.row{display:flex;gap:3.5mm;align-items:stretch}
+.grow{flex:1}
+.card{background:#fff;border:.7pt solid #ded7ca;border-radius:3mm;padding:4mm 4.3mm;box-shadow:0 .6mm 1.5mm rgba(20,33,43,.05)}
+.cream .card{background:#fff}
+.card.goldline{border-top:2.2pt solid #c99a42}
+.card.bluecard{border-top:2.2pt solid #2c6b9e}
+.card.greencard{border-top:2.2pt solid #2a8a64}
+.card.redcard{border-top:2.2pt solid #bf4b43}
+.card h3{display:flex;align-items:center;gap:2mm}
+.icon-dot{display:inline-flex;align-items:center;justify-content:center;width:7mm;height:7mm;border-radius:50%;background:#f3e6cd;color:#8e6421;font-size:10pt;font-weight:700;flex-shrink:0}
+.icon-dot.blue{background:#dceaf5;color:#225b89}.icon-dot.green{background:#dcefe6;color:#1f7a54}.icon-dot.red{background:#f5dfdc;color:#a53630}
+.callout{border-radius:2.5mm;padding:3mm 4mm;margin:2.5mm 0 3mm;font-size:8.8pt;line-height:1.45;border-left:1.2mm solid #c99a42;background:#fbf4e7}
+.callout strong:first-child{display:block;font-size:7.6pt;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.7mm;color:#8e6421}
+.callout.tip{border-left-color:#2a8a64;background:#eef7f1}.callout.tip strong:first-child{color:#1f7a54}
+.callout.warn{border-left-color:#c0392b;background:#fdf0ee}.callout.warn strong:first-child{color:#a53630}
+.callout.info{border-left-color:#2c6b9e;background:#eef5fb}.callout.info strong:first-child{color:#225b89}
+.callout.dark{background:#eef1f5;border-left-color:#14212b}.callout.dark strong:first-child{color:#14212b}
+table{width:100%;border-collapse:collapse;font-size:8.3pt;line-height:1.32;margin:1.6mm 0 3mm}
+th{background:#14212b;color:#f6f1e7;text-align:left;padding:2mm 2.3mm;font-size:7.1pt;letter-spacing:.07em;text-transform:uppercase;font-weight:700;vertical-align:bottom}
+th:first-child{border-top-left-radius:1.5mm}th:last-child{border-top-right-radius:1.5mm}
+td{padding:1.9mm 2.3mm;border-bottom:.5pt solid #e3ddd2;vertical-align:top}
+tr:nth-child(even) td{background:#faf8f4}
+table.compact{font-size:7.9pt}table.compact td{padding:1.5mm 2.1mm}table.compact th{padding:1.7mm 2.1mm}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+td.c,th.c{text-align:center}
+.badge{display:inline-block;border-radius:10mm;padding:.6mm 2.2mm;font-size:7.2pt;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.badge.gold{background:#f5e8cd;color:#805a1d}.badge.green{background:#def1e6;color:#1d6e4c}.badge.red{background:#f7dfdc;color:#9e322d}.badge.blue{background:#deebf5;color:#1f567f}.badge.dark{background:#14212b;color:#fff}.badge.gray{background:#e9edf0;color:#4c5d6b}
+.steps{counter-reset:step;margin:0;padding:0;list-style:none}
+.steps>li{counter-increment:step;position:relative;padding-left:9mm;margin-bottom:2.5mm;min-height:6mm}
+.steps>li::before{content:counter(step);position:absolute;left:0;top:.2mm;width:6mm;height:6mm;border-radius:50%;background:#14212b;color:#f4d38e;font-weight:700;font-size:8pt;display:flex;align-items:center;justify-content:center}
+.steps.goldnum>li::before{background:#c99a42;color:#14212b}
+.checklist{list-style:none;margin:0;padding:0}
+.checklist li{position:relative;padding-left:6.5mm;margin-bottom:1.8mm}
+.checklist li::before{content:"";position:absolute;left:0;top:.5mm;width:3.3mm;height:3.3mm;border:.8pt solid #9a7d4e;border-radius:.8mm;background:#fff}
+.divider{height:.6pt;background:#e2d9ca;margin:3mm 0}
+.cover{background:#101b24;color:#f4efe4}
+.cover .top{position:absolute;top:14mm;left:18mm;right:18mm;display:flex;align-items:center;justify-content:space-between}
+.cover .brandline{display:flex;align-items:center;gap:3mm}
+.cover .mark{width:12mm;height:12mm;border-radius:2.6mm;background:#d1a047;color:#14212b;font-weight:900;font-size:16pt;display:flex;align-items:center;justify-content:center;letter-spacing:-.04em}
+.cover .brandtxt{line-height:1.05}.cover .brandtxt b{display:block;font-size:11pt;letter-spacing:.16em;color:#fff}.cover .brandtxt span{font-size:7pt;letter-spacing:.22em;text-transform:uppercase;color:#c9b68e}
+.cover .edition{font-size:7pt;letter-spacing:.16em;text-transform:uppercase;color:#ab9f88;text-align:right;line-height:1.6}
+.cover .hero{position:absolute;top:50mm;left:18mm;right:18mm}
+.cover .kicker{font-size:8pt;letter-spacing:.24em;text-transform:uppercase;color:#d1a047;font-weight:700;margin-bottom:4mm}
+.cover h1{font-size:53pt;line-height:.98;color:#fff;letter-spacing:-.035em;margin:0 0 6mm;font-weight:800}
+.cover h1 em{font-style:normal;color:#d9ab56}
+.cover .tagline{font-size:15pt;line-height:1.35;color:#dbe2e8;max-width:130mm;font-weight:300;margin-bottom:7mm}
+.cover .pills{display:flex;gap:2.5mm;flex-wrap:wrap}
+.cover .pill{border:.6pt solid #4f6070;border-radius:10mm;padding:1.5mm 3.5mm;font-size:8pt;color:#cfd9e2;background:rgba(255,255,255,.03)}
+.cover .net{position:absolute;left:18mm;right:18mm;top:194mm;height:55mm}
+.cover .net .line{position:absolute;top:23mm;left:23mm;right:23mm;height:.6pt;background:linear-gradient(90deg,#c69642,#4f6a80,#c69642)}
+.cover .net .nodes{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:space-between}
+.cover .node{width:32mm;text-align:center;font-size:7.2pt;letter-spacing:.08em;text-transform:uppercase;color:#c8d2dc;padding-top:31mm;position:relative}
+.cover .node::before{content:"";position:absolute;top:18mm;left:50%;margin-left:-5mm;width:10mm;height:10mm;border-radius:50%;background:#d1a047;border:2mm solid #24323f;box-shadow:0 0 0 .7pt #d1a047}
+.cover .node.cloud::before{background:#e7c47d;width:13mm;height:13mm;margin-left:-6.5mm;top:16.5mm}
+.cover .node.cloud{color:#fff;font-weight:700;padding-top:36mm}
+.cover .foot{position:absolute;left:18mm;right:18mm;bottom:13mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:7.4pt;color:#95a4b3;border-top:.5pt solid #33424f;padding-top:3mm;letter-spacing:.04em}
+.cover .foot b{color:#d9ab56;font-weight:600}
+.toc-title{font-size:26pt;margin:2mm 0 1mm;color:#14212b}
+.toc-sub{color:#657481;font-size:9.7pt;margin-bottom:4mm}
+.toc{list-style:none;margin:0;padding:0}
+.toc li{display:flex;align-items:baseline;gap:2mm;padding:2.2mm 0;border-bottom:.5pt solid #e8e1d5;font-size:9.6pt}
+.toc .tnum{font-family:Georgia,serif;color:#b8842d;font-size:11pt;width:8mm;font-style:italic}
+.toc .ttxt{font-weight:600;color:#1b2a35}
+.toc .tsub{font-weight:400;color:#536574;font-size:8.6pt;margin-left:2mm}
+.toc .dots{flex:1;border-bottom:.6pt dotted #c7bca9;margin:0 1mm 1mm}
+.toc .tp{font-weight:700;color:#14212b;font-variant-numeric:tabular-nums}
+.mini-toc-groups{display:grid;grid-template-columns:1fr 1fr;gap:0 9mm}
+.flow{display:flex;align-items:stretch;gap:0;margin:3mm 0 4mm}
+.flow .stepbox{flex:1;background:#f7f2e8;border:.6pt solid #e1d4bc;border-radius:2.5mm;padding:3mm 2.6mm;position:relative;margin-right:4mm}
+.flow .stepbox:last-child{margin-right:0}
+.flow .stepbox::after{content:"→";position:absolute;right:-3.8mm;top:50%;transform:translateY(-50%);font-size:12pt;color:#b8842d;font-weight:700;z-index:2}
+.flow .stepbox:last-child::after{display:none}
+.flow .stepbox b{display:block;font-size:8.4pt;color:#14212b;margin-bottom:.6mm}
+.flow .stepbox span{font-size:7.6pt;color:#5a6a77;line-height:1.32;display:block}
+.flow .stepbox .step-h{font-size:6.6pt;letter-spacing:.1em;color:#a67b2e;text-transform:uppercase;font-weight:700;display:block;margin-bottom:.8mm}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3.5mm}
+.num-big{font-family:Georgia,serif;font-size:25pt;color:#b8842d;line-height:1;margin-bottom:1.5mm}
+.stat{border-left:1mm solid #d9c7a4;padding-left:3mm;margin-bottom:3mm}
+.stat b{display:block;font-size:15pt;color:#14212b;line-height:1.1}
+.stat span{font-size:7.6pt;color:#687782;text-transform:uppercase;letter-spacing:.08em}
+.kv{display:grid;grid-template-columns:34mm 1fr;gap:1.2mm 3mm;font-size:8.6pt}
+.kv dt{font-weight:700;color:#14212b}.kv dd{margin:0;color:#4d5d6b}
+.pillrow{display:flex;gap:2mm;flex-wrap:wrap;margin:2mm 0 3mm}
+.pillrow span{font-size:7.8pt;border-radius:10mm;padding:1.1mm 2.8mm;background:#eef2f5;color:#40515f;border:.5pt solid #d4dce3}
+.status-row{display:flex;align-items:center;gap:3mm;padding:1.9mm 0;border-bottom:.5pt solid #e6dfd3;font-size:8.5pt}
+.status-row .badge{min-width:30mm;text-align:center}
+.status-row .desc{color:#516370;flex:1}
+.big-quote{font-family:Georgia,serif;font-size:15pt;line-height:1.35;color:#14212b;font-style:italic;border-left:1.2mm solid #c99a42;padding-left:4.5mm;margin:3mm 0 4mm}
+.rule-gold{width:22mm;height:1.2mm;background:#c99a42;margin:3mm 0 4mm}
+.diagram-net{position:relative;background:#f6f1e8;border:.6pt solid #e1d5be;border-radius:3mm;padding:5mm 5mm 4mm;margin:2.5mm 0 3.5mm}
+.diagram-net .layer{display:flex;gap:3mm;justify-content:center;align-items:stretch;position:relative;z-index:2}
+.diagram-net .dnode{background:#fff;border:.6pt solid #d8c9ad;border-radius:2mm;padding:2.5mm 3mm;text-align:center;font-size:7.8pt;line-height:1.3;min-width:25mm;color:#33434f}
+.diagram-net .dnode b{display:block;color:#14212b;font-size:8.4pt}
+.diagram-net .dnode.cloud{background:#14212b;border-color:#14212b;color:#cbd6df;min-width:43mm}.diagram-net .dnode.cloud b{color:#e0b762}
+.diagram-net .arrowline{text-align:center;color:#a67b2e;font-size:7.3pt;padding:1.6mm 0;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.matrix-visual{width:100%;border-collapse:separate;border-spacing:1.5mm;margin:1mm 0 2mm}
+.matrix-visual td{background:#f7f2e8;border:none;border-radius:2mm;padding:2mm 2.5mm;text-align:center;font-size:7.8pt}
+.matrix-visual td.h{background:#14212b;color:#f4d38e;font-weight:700}
+.section-cover{display:flex;flex-direction:column;justify-content:center;min-height:220mm}
+.section-cover .big-num{font-family:Georgia,serif;font-size:62pt;color:#d8c29a;line-height:.9;margin-bottom:4mm}
+.section-cover h2{font-size:33pt;margin:0 0 4mm}
+.section-cover .desc{font-size:13pt;line-height:1.5;color:#4d5e6c;max-width:140mm}
+.section-cover .rule-gold{margin-top:7mm}
+.tag{display:inline-block;background:#14212b;color:#f1d493;border-radius:1.5mm;padding:1mm 2.5mm;font-size:7.2pt;letter-spacing:.11em;text-transform:uppercase;font-weight:700}
+.dark .tag{background:#d1a047;color:#14212b}
+.back{background:#14212b;color:#e7edf2}
+.back .headline{font-size:30pt;color:#fff;line-height:1.1;margin:0 0 4mm}
+.back .accent{color:#d9ab56}
+.footer-brand{display:flex;align-items:center;gap:2.5mm}
+.footer-brand .fnmark{width:5.5mm;height:5.5mm;border-radius:1.3mm;background:#14212b;color:#e1b45e;font-weight:800;font-size:7pt;display:inline-flex;align-items:center;justify-content:center}
+.nobreak{break-inside:avoid}
+.mt0{margin-top:0}.mb0{margin-bottom:0}.mb1{margin-bottom:1mm}.mb2{margin-bottom:2mm}.mb3{margin-bottom:3mm}.mb4{margin-bottom:4mm}.mt2{margin-top:2mm}.mt3{margin-top:3mm}.mt4{margin-top:4mm}
+.two-col.tight{gap:3mm}
+.legend{display:flex;gap:4mm;flex-wrap:wrap;font-size:7.6pt;color:#526371;margin:1.5mm 0 2mm}
+.legend i{display:inline-block;width:2.8mm;height:2.8mm;border-radius:50%;margin-right:1mm;vertical-align:-.3mm}
+.green-bg{background:#2a8a64}.red-bg{background:#c14c43}.gold-bg{background:#c99a42}.blue-bg{background:#2c6b9e}.gray-bg{background:#84909a}
+.chips{display:flex;gap:2mm;flex-wrap:wrap}
+.chip{display:inline-block;background:#f4efe5;border:.5pt solid #ddcfb4;border-radius:1.5mm;padding:.7mm 2mm;font-size:7.6pt;color:#4c5c68;font-family:Consolas,"Courier New",monospace}
+/* Ajuste fino de páginas con más contenido (medido con el diagnóstico de layout) */
+.page:nth-of-type(8) .content,.page:nth-of-type(12) .content,.page:nth-of-type(13) .content,
+.page:nth-of-type(16) .content,.page:nth-of-type(18) .content,.page:nth-of-type(20) .content,.page:nth-of-type(21) .content{font-size:8.8pt;line-height:1.36}
+.page:nth-of-type(8) h2,.page:nth-of-type(12) h2,.page:nth-of-type(13) h2,.page:nth-of-type(16) h2,.page:nth-of-type(18) h2,.page:nth-of-type(20) h2,.page:nth-of-type(21) h2{font-size:17pt;margin-bottom:1.5mm}
+.page:nth-of-type(8) .lead,.page:nth-of-type(12) .lead,.page:nth-of-type(13) .lead,.page:nth-of-type(16) .lead,.page:nth-of-type(18) .lead,.page:nth-of-type(20) .lead,.page:nth-of-type(21) .lead{font-size:9.4pt;line-height:1.4;margin-bottom:2.5mm}
+.page:nth-of-type(8) h3,.page:nth-of-type(12) h3,.page:nth-of-type(13) h3,.page:nth-of-type(16) h3,.page:nth-of-type(18) h3,.page:nth-of-type(20) h3,.page:nth-of-type(21) h3{font-size:10.4pt;margin-bottom:1.4mm}
+.page:nth-of-type(8) table,.page:nth-of-type(12) table,.page:nth-of-type(13) table,.page:nth-of-type(16) table,.page:nth-of-type(18) table,.page:nth-of-type(20) table,.page:nth-of-type(21) table{font-size:7.45pt;line-height:1.3;margin:1.2mm 0 2mm}
+.page:nth-of-type(8) th,.page:nth-of-type(12) th,.page:nth-of-type(13) th,.page:nth-of-type(16) th,.page:nth-of-type(18) th,.page:nth-of-type(20) th,.page:nth-of-type(21) th{padding:1.5mm 1.9mm;font-size:6.6pt}
+.page:nth-of-type(8) td,.page:nth-of-type(12) td,.page:nth-of-type(13) td,.page:nth-of-type(16) td,.page:nth-of-type(18) td,.page:nth-of-type(20) td,.page:nth-of-type(21) td{padding:1.3mm 1.9mm}
+.page:nth-of-type(8) table.compact,.page:nth-of-type(12) table.compact,.page:nth-of-type(13) table.compact,.page:nth-of-type(16) table.compact,.page:nth-of-type(18) table.compact,.page:nth-of-type(20) table.compact,.page:nth-of-type(21) table.compact{font-size:7.15pt}
+.page:nth-of-type(8) table.compact td,.page:nth-of-type(12) table.compact td,.page:nth-of-type(13) table.compact td,.page:nth-of-type(16) table.compact td,.page:nth-of-type(18) table.compact td,.page:nth-of-type(20) table.compact td,.page:nth-of-type(21) table.compact td{padding:1.1mm 1.7mm}
+.page:nth-of-type(8) .callout,.page:nth-of-type(12) .callout,.page:nth-of-type(13) .callout,.page:nth-of-type(16) .callout,.page:nth-of-type(18) .callout,.page:nth-of-type(20) .callout,.page:nth-of-type(21) .callout{font-size:7.9pt;padding:2.2mm 3mm;margin:1.8mm 0 2mm;line-height:1.38}
+.page:nth-of-type(8) .card,.page:nth-of-type(12) .card,.page:nth-of-type(13) .card,.page:nth-of-type(16) .card,.page:nth-of-type(18) .card,.page:nth-of-type(20) .card,.page:nth-of-type(21) .card{padding:3mm 3.4mm}
+.page:nth-of-type(8) .small,.page:nth-of-type(12) .small,.page:nth-of-type(13) .small,.page:nth-of-type(16) .small,.page:nth-of-type(18) .small,.page:nth-of-type(20) .small,.page:nth-of-type(21) .small{font-size:7.4pt;line-height:1.38}
+.page:nth-of-type(8) .steps>li,.page:nth-of-type(12) .steps>li,.page:nth-of-type(13) .steps>li,.page:nth-of-type(16) .steps>li,.page:nth-of-type(18) .steps>li,.page:nth-of-type(20) .steps>li,.page:nth-of-type(21) .steps>li{margin-bottom:1.6mm}
+.page:nth-of-type(8) .flow .stepbox,.page:nth-of-type(12) .flow .stepbox,.page:nth-of-type(13) .flow .stepbox,.page:nth-of-type(16) .flow .stepbox,.page:nth-of-type(18) .flow .stepbox,.page:nth-of-type(20) .flow .stepbox,.page:nth-of-type(21) .flow .stepbox{padding:2.3mm 2.4mm}
+.page:nth-of-type(15) .content,.page:nth-of-type(17) .content{font-size:7.9pt;line-height:1.31}
+.page:nth-of-type(15) h2,.page:nth-of-type(17) h2{font-size:16.5pt;margin-bottom:1.2mm}
+.page:nth-of-type(15) .lead,.page:nth-of-type(17) .lead{font-size:8.8pt;line-height:1.38;margin-bottom:2mm}
+.page:nth-of-type(15) h3,.page:nth-of-type(17) h3{font-size:9.8pt;margin-bottom:1mm}
+.page:nth-of-type(15) h4,.page:nth-of-type(17) h4{font-size:8.2pt}
+.page:nth-of-type(15) table,.page:nth-of-type(17) table{font-size:6.9pt;line-height:1.27;margin:1mm 0 1.6mm}
+.page:nth-of-type(15) th,.page:nth-of-type(17) th{padding:1.15mm 1.5mm;font-size:6.1pt}
+.page:nth-of-type(15) td,.page:nth-of-type(17) td{padding:1mm 1.5mm}
+.page:nth-of-type(15) table.compact,.page:nth-of-type(17) table.compact{font-size:6.7pt}
+.page:nth-of-type(15) .callout,.page:nth-of-type(17) .callout{font-size:7.3pt;padding:1.8mm 2.6mm;margin:1.4mm 0 1.7mm;line-height:1.36}
+.page:nth-of-type(15) .card,.page:nth-of-type(17) .card{padding:2.5mm 2.8mm}
+.page:nth-of-type(15) .small,.page:nth-of-type(17) .small{font-size:7pt;line-height:1.33}
+.page:nth-of-type(15) .steps>li,.page:nth-of-type(17) .steps>li{margin-bottom:1.3mm;padding-left:7.5mm}
+.page:nth-of-type(15) .steps>li::before,.page:nth-of-type(17) .steps>li::before{width:5.3mm;height:5.3mm;font-size:7pt}
+.page:nth-of-type(15) .icon-dot,.page:nth-of-type(17) .icon-dot{width:6mm;height:6mm;font-size:9pt}
+.page:nth-of-type(15) .flow .stepbox,.page:nth-of-type(17) .flow .stepbox{padding:2mm 2.2mm}
+.page:nth-of-type(15) .flow .stepbox b,.page:nth-of-type(17) .flow .stepbox b{font-size:7.5pt}
+.page:nth-of-type(15) .flow .stepbox span,.page:nth-of-type(17) .flow .stepbox span{font-size:6.8pt}
+.page:nth-of-type(15) .chip,.page:nth-of-type(17) .chip{font-size:6.8pt;padding:.4mm 1.4mm}
+.page:nth-of-type(17) .grid2.mt3{margin-top:2mm}
+/* Tabla de recordatorio sobre fondo oscuro (página 22) */
+.page.dark .content table td{background:transparent!important;color:#dbe4ec!important;border-bottom:.5pt solid #334756}
+.page.dark .content table tr:nth-child(even) td{background:#1b2b37!important}
+@media print{.page{margin:0}}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ 01 · PORTADA ══════════════ -->
+<section class="page cover">
+  <div class="top">
+    <div class="brandline"><div class="mark">PW</div><div class="brandtxt"><b>PETERS WHEELS</b><span>Sistema de Gestión</span></div></div>
+    <div class="edition">Guía oficial de operación<br>Edición diciembre 2026</div>
+  </div>
+  <div class="hero">
+    <div class="kicker">Matriz · Sucursales · Nube</div>
+    <h1>Manual<br>de <em>Usuario</em></h1>
+    <div class="tagline">Todo lo necesario para vender, controlar inventario, cerrar caja y trabajar conectado a la nube… sin dejar de operar cuando no hay internet.</div>
+    <div class="pills"><span class="pill">1 Matriz + 4 sucursales</span><span class="pill">Operación local-first</span><span class="pill">Sincronización Supabase</span><span class="pill">Kardex idempotente</span></div>
+  </div>
+  <div class="net">
+    <div class="line"></div>
+    <div class="nodes">
+      <div class="node">Sucursal<br>Norte</div>
+      <div class="node cloud">☁ Nube<br>Supabase</div>
+      <div class="node">Sucursal<br>Sur</div>
+      <div class="node cloud">☁ Matriz<br>Administración</div>
+      <div class="node">Sucursal<br>Oriente</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Peters Wheels</b> · Sistema de Gestión</span><span>Manual de Usuario · Versión 1.0</span></div>
+</section>
+
+<!-- ══════════════ 02 · ÍNDICE ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>Manual de Usuario</div></div>
+  <div class="content">
+    <div class="eyebrow">Contenido</div>
+    <div class="toc-title">Índice</div>
+    <div class="toc-sub">Esta guía está organizada por rol. Si trabajas en una tienda, empieza por la sección 03 y 05. Si administras la matriz, revisa las secciones 06 y 07.</div>
+    <div class="mini-toc-groups">
+      <ul class="toc">
+        <li><span class="tnum">01</span><span class="ttxt">Panorama del sistema</span><span class="dots"></span><span class="tp">03</span></li>
+        <li><span class="tnum">02</span><span class="ttxt">Cómo viaja la información</span><span class="dots"></span><span class="tp">04</span></li>
+        <li><span class="tnum">03</span><span class="ttxt">Acceso y sesiones</span><span class="dots"></span><span class="tp">05</span></li>
+        <li><span class="tnum">04</span><span class="ttxt">Rutina diaria de un vistazo</span><span class="dots"></span><span class="tp">06</span></li>
+        <li><span class="tnum">05</span><span class="ttxt">Guía de la sucursal</span><span class="dots"></span><span class="tp">07</span></li>
+      </ul>
+      <ul class="toc">
+        <li><span class="tnum">06</span><span class="ttxt">Guía de la matriz</span><span class="dots"></span><span class="tp">13</span></li>
+        <li><span class="tnum">07</span><span class="ttxt">Configuración, usuarios y seguridad</span><span class="dots"></span><span class="tp">17</span></li>
+        <li><span class="tnum">08</span><span class="ttxt">Sincronización y problemas frecuentes</span><span class="dots"></span><span class="tp">18</span></li>
+        <li><span class="tnum">09</span><span class="ttxt">Preguntas frecuentes</span><span class="dots"></span><span class="tp">19</span></li>
+        <li><span class="tnum">10</span><span class="ttxt">Buenas prácticas y listas de verificación</span><span class="dots"></span><span class="tp">20</span></li>
+        <li><span class="tnum">11</span><span class="ttxt">Glosario</span><span class="dots"></span><span class="tp">21</span></li>
+        <li><span class="tnum">—</span><span class="ttxt">Chuleta rápida de bolsillo</span><span class="dots"></span><span class="tp">22</span></li>
+      </ul>
+    </div>
+    <div class="divider"></div>
+    <div class="grid3">
+      <div class="card goldline"><div class="icon-dot">1</div><h3 class="mt2">Sucursal</h3><p class="small">Captura ventas, apartados, gastos y su corte. Trabaja con o sin internet. Sus movimientos se sincronizan solos.</p><p class="tiny"><b>Páginas 07–12</b></p></div>
+      <div class="card bluecard"><div class="icon-dot blue">2</div><h3 class="mt2">Matriz</h3><p class="small">Supervisa todas las tiendas, administra catálogo, precios, compras, traspasos y reportes consolidados.</p><p class="tiny"><b>Páginas 13–16</b></p></div>
+      <div class="card greencard"><div class="icon-dot green">3</div><h3 class="mt2">Administración</h3><p class="small">Configura usuarios, respaldos, seguridad y parámetros del sistema. Solo el perfil administrador ve Configuración.</p><p class="tiny"><b>Páginas 17–21</b></p></div>
+    </div>
+    <div class="callout info"><strong>Cómo leer este manual</strong>Los recuadros <b>IMPORTANTE</b> señalan reglas que afectan dinero o inventario; los recuadros <b>CONSEJO</b> explican atajos y buenas prácticas. Los nombres de botones y pantallas aparecen <b>en negritas</b> tal como se ven en la aplicación.</div>
+    <div class="callout dark"><strong>Antes de comenzar</strong>La dirección oficial del sistema es <b>https://nomadastoursmx.github.io/PV-Peters-Wheels/</b>. Usa siempre esa dirección y guarda tu contraseña de nube en un lugar seguro. Nunca compartas tu contraseña ni tu PIN.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">02</span></div>
+</section>
+
+<!-- ══════════════ 03 · PANORAMA ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>01 · Panorama del sistema</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 01</div>
+    <h2>Un solo sistema, dos formas de trabajar</h2>
+    <p class="lead">Peters Wheels administra inventario, ventas, compras, gastos, apartados y cortes de caja de una matriz y varias sucursales. Cada dispositivo conserva su propia copia local y, cuando tiene sesión de nube, intercambia cambios con Supabase de forma automática.</p>
+    <div class="grid3">
+      <div class="card goldline"><div class="icon-dot">▦</div><h3 class="mt2">Inventario con kardex</h3><p class="small">Cada entrada, salida, venta, compra, traspaso, ajuste o cancelación es un evento con fecha, hora y responsable. El stock se calcula sumando eventos; nunca se recorta silenciosamente a cero.</p></div>
+      <div class="card greencard"><div class="icon-dot green">$</div><h3 class="mt2">Ventas y caja</h3><p class="small">Punto de Venta con productos, servicios, cambios, formas de pago, comisiones, taxis, apartados y corte de caja por día y sucursal.</p></div>
+      <div class="card bluecard"><div class="icon-dot blue">☁</div><h3 class="mt2">Matriz + tiendas</h3><p class="small">La matriz ve todas las sucursales. Cada tienda ve solo la suya. Los cambios se sincronizan solos, incluso si la tienda estuvo trabajando sin internet.</p></div>
+    </div>
+    <div class="rule-gold"></div>
+    <h3>¿Quién hace qué?</h3>
+    <table>
+      <thead><tr><th style="width:26mm">Perfil</th><th>Dónde trabaja</th><th>Qué puede hacer</th><th>Qué no hace</th></tr></thead>
+      <tbody>
+        <tr><td><b>Matriz / Administrador</b></td><td>Oficina central o dispositivo autorizado</td><td>Ver todas las sucursales, catálogo, costos y precios, compras, traspasos, ajustes, reportes, usuarios, respaldos y configuración.</td><td>No “aprueba” ventas antes de que ocurran; las ventas de tienda le llegan automáticamente y son de solo lectura.</td></tr>
+        <tr><td><b>Sucursal / Usuario</b></td><td>Dispositivo de la tienda</td><td>Vender, apartar, registrar gastos, consultar su inventario y su historial, cerrar su corte y sincronizar.</td><td>No ve otras sucursales, no cambia catálogo, precios ni configuración; esas acciones quedan ocultas o bloqueadas.</td></tr>
+      </tbody>
+    </table>
+    <div class="grid2">
+      <div>
+        <h3>Lo que cambió con la nube</h3>
+        <table class="compact">
+          <thead><tr><th>Antes (modo local)</th><th>Ahora (modo nube)</th></tr></thead>
+          <tbody>
+            <tr><td>La tienda exportaba un JSON al cerrar.</td><td>La tienda sincroniza sola cada pocos segundos; el JSON queda como respaldo.</td></tr>
+            <tr><td>La matriz importaba el archivo manualmente.</td><td>La matriz recibe ventas, gastos, apartados, cortes y movimientos automáticamente.</td></tr>
+            <tr><td>El inventario se actualizaba al importar.</td><td>El kardex central aplica cada evento una sola vez, en orden cronológico.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="callout warn mt0"><strong>Importante: no hay aprobación previa</strong>Las ventas y movimientos se aplican automáticamente. La matriz <b>no autoriza antes</b>: supervisa, recibe y corrige. Si una tienda vende sin internet, el cambio se verá en la matriz hasta que esa tienda recupere conexión.</div>
+        <div class="callout tip"><strong>Principio local-first</strong>Si falla internet, la tienda sigue vendiendo. La sincronización es un complemento, no un requisito para cobrar.</div>
+      </div>
+    </div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">03</span></div>
+</section>
+
+<!-- ══════════════ 04 · CÓMO VIAJA LA INFORMACIÓN ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>02 · Cómo viaja la información</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 02</div>
+    <h2>Del mostrador a la matriz, sin archivos manuales</h2>
+    <p class="lead">Cada dispositivo tiene una base local con su kardex. Cuando hay sesión y conexión, los eventos y documentos nuevos se envían a Supabase y se aplican una sola vez. La matriz recibe todo; cada sucursal recibe solo lo que le corresponde.</p>
+    <div class="diagram-net">
+      <div class="layer">
+        <div class="dnode"><b>Tienda Norte</b>Ventas · compras<br>apartados · corte</div>
+        <div class="dnode"><b>Tienda Sur</b>Ventas · compras<br>apartados · corte</div>
+        <div class="dnode"><b>Tienda Oriente</b>Ventas · compras<br>apartados · corte</div>
+        <div class="dnode"><b>Tienda Poniente</b>Ventas · compras<br>apartados · corte</div>
+      </div>
+      <div class="arrowline">▼ eventos de inventario + documentos ▼</div>
+      <div class="layer"><div class="dnode cloud"><b>☁ SUPABASE · NUBE CENTRAL</b>Kardex idempotente · saldos por sucursal · documentos · RLS por rol y sucursal</div></div>
+      <div class="arrowline">▼ la matriz ve las 5 sucursales · cada tienda ve solo lo suyo ▼</div>
+      <div class="layer"><div class="dnode cloud"><b>MATRIZ / ADMINISTRACIÓN</b>Dashboard · inventario global · reportes · catálogo · traspasos</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="icon-dot blue">↗</span>Qué se sincroniza</h3>
+        <ul class="small mb0">
+          <li><b>Eventos de inventario:</b> ventas, compras/entradas, salidas, apartados, cancelaciones, cambios recibidos, traspasos, ajustes y conciliaciones.</li>
+          <li><b>Documentos:</b> ventas, gastos, apartados (incluidos abonos y liquidación) y cortes de caja.</li>
+          <li><b>Catálogo:</b> la matriz publica sucursales, nombres, costos y precios cuando cambian.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><span class="icon-dot">⌂</span>Qué se queda local</h3>
+        <ul class="small mb0">
+          <li>Los <b>usuarios con PIN</b> de la app local y su configuración.</li>
+          <li>Listas auxiliares: vendedores, proveedores, servicios y métodos de pago.</li>
+          <li>El último catálogo descargado en cada tienda. Si la matriz cambia precios/nombres, una tienda ya vinculada necesita refrescar su catálogo para verlos; sus ventas seguirán usando el precio local hasta entonces.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout tip"><strong>Ejemplo real: vender antes de que llegue la compra</strong>Una tienda vende 7 piezas de un producto que abrió con 6 y está sin internet: su kardex local queda en <b>−1</b>. Mientras tanto, la matriz registra una compra de <b>+6</b> para esa tienda. Al recuperar internet, la tienda sube sus ventas y recibe la compra: el saldo pasa a <b>5</b>, luego vende 3 y cierra en <b>2</b>. El negativo es temporal, visible y nunca se recorta a cero.</div>
+    <table class="compact">
+      <thead><tr><th style="width:34mm">Concepto</th><th>Qué significa en la práctica</th></tr></thead>
+      <tbody>
+        <tr><td><b>Kardex</b></td><td>Registro cronológico de cada cambio de inventario. Permite explicar por qué un producto tiene su saldo actual.</td></tr>
+        <tr><td><b>Evento idempotente</b></td><td>Cada movimiento tiene un id único. Si se reenvía por un corte de internet, el servidor lo reconoce y no lo aplica dos veces.</td></tr>
+        <tr><td><b>Sincronización incremental</b></td><td>Cada dispositivo pide solo lo nuevo desde su último punto de sincronización; no vuelve a descargar todo.</td></tr>
+        <tr><td><b>RLS</b></td><td>Reglas del servidor que limitan lo que cada usuario puede leer o escribir. No depende de que la pantalla oculte botones.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">04</span></div>
+</section>
+
+<!-- ══════════════ 05 · ACCESO Y SESIONES ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>03 · Acceso y sesiones</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 03</div>
+    <h2>Entrar al sistema</h2>
+    <p class="lead">Abre siempre la dirección oficial. Desde la pantalla de acceso puedes entrar con un usuario local y PIN (modo local) o con tu correo y contraseña de Supabase (modo nube).</p>
+    <div class="callout info"><strong>Dirección oficial</strong><b style="font-size:11pt">https://nomadastoursmx.github.io/PV-Peters-Wheels/</b><br>Guárdala en favoritos. No uses direcciones locales temporales ni enlaces enviados por mensajería.</div>
+    <div class="grid2">
+      <div class="card goldline">
+        <div class="eyebrow">Para sucursales</div>
+        <h3>Entrar con usuario de nube</h3>
+        <ol class="steps mt2">
+          <li>En la pantalla inicial pulsa <b>☁️ Iniciar sesión en la nube (Supabase)</b>.</li>
+          <li>Escribe el <b>correo</b> y la <b>contraseña</b> asignados a la sucursal.</li>
+          <li>Pulsa <b>Entrar a la nube</b>. Si el dispositivo es nuevo, descargará automáticamente el inventario y catálogo de su tienda.</li>
+          <li>Al entrar verás tu nombre en la barra superior y el indicador <b>☁️</b> de sincronización.</li>
+        </ol>
+        <div class="callout tip mb0"><strong>¿Sin internet?</strong>Si ya iniciaste sesión antes en ese dispositivo, usa <b>☁️ Entrar sin conexión como…</b>. Trabajarás con la copia local y se sincronizará después.</div>
+      </div>
+      <div class="card bluecard">
+        <div class="eyebrow">Para matriz / administrador</div>
+        <h3>Entrar con usuario local y activar nube</h3>
+        <ol class="steps mt2">
+          <li>Selecciona tu usuario local y escribe tu <b>PIN</b>.</li>
+          <li>Ve a <b>Configuración → Datos → ☁️ Nube y sincronización</b>.</li>
+          <li>Escribe tu correo y contraseña de Supabase y pulsa <b>☁️ Iniciar sesión</b>.</li>
+          <li>La primera vez, pulsa <b>🌱 Sembrar nube desde esta matriz</b>. Descarga un respaldo y publica catálogo, kardex, documentos y saldos iniciales.</li>
+        </ol>
+        <div class="callout warn mb0"><strong>No sembrar desde tiendas</strong>«Sembrar nube» fija saldos absolutos. Hazlo solo una vez desde la matriz con el inventario cuadrado. Si una tienda lo intenta, el servidor lo bloquea; si la matriz lo repite a ciegas puede sobrescribir saldos.</div>
+      </div>
+    </div>
+    <h3 class="mt3">PIN local vs. contraseña de nube</h3>
+    <table>
+      <thead><tr><th>Acceso</th><th>Para qué sirve</th><th>Quién lo controla</th><th>Seguridad</th></tr></thead>
+      <tbody>
+        <tr><td><b>Usuario local + PIN</b></td><td>Desbloquear la app en el dispositivo, incluso sin internet. Conserva roles y sucursal local.</td><td>Configuración → Usuarios dentro de la app local.</td><td>Es una protección de pantalla compartida; no es autenticación del servidor. No uses PIN obvios.</td></tr>
+        <tr><td><b>Correo + contraseña Supabase</b></td><td>Identificarte ante la nube para sincronizar. El servidor aplica permisos por rol y sucursal.</td><td>Supabase → Authentication. La contraseña nunca se guarda en la app ni en este manual.</td><td>Es la seguridad real de la nube. No compartas tu contraseña. Si olvidaste, pide restablecerla desde Supabase.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn"><strong>Si aparece “Tu usuario no tiene perfil en la nube”</strong>El usuario existe en Authentication pero falta su perfil o no tiene sucursal asignada. Pide al administrador que ejecute la corrección de perfiles de la sección 07 o que revise <b>profiles</b> en Supabase. No es un error de contraseña.</div>
+    <p class="small mb0">Recomendación: deja la sesión de nube iniciada en el dispositivo principal de cada tienda para que la sincronización automática siga funcionando. Al terminar en un equipo compartido, pulsa <b>🔒 Salir</b>.</p>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">05</span></div>
+</section>
+
+<!-- ══════════════ 06 · RUTINA DIARIA ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>04 · Rutina diaria de un vistazo</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 04</div>
+    <h2>La jornada, de principio a fin</h2>
+    <p class="lead">Esta es la rutina recomendada. La matriz y las tiendas trabajan en paralelo y se van sincronizando automáticamente; no necesitan esperar a que el otro termine.</p>
+    <table>
+      <thead><tr><th style="width:21mm">Momento</th><th style="width:75mm">Sucursal</th><th>Matriz / Administración</th></tr></thead>
+      <tbody>
+        <tr><td><b>Al abrir</b></td><td>Entrar con usuario de nube o PIN local. Revisar indicador ☁️. Verificar inventario disponible y cerrar cortes viejos si alguno quedó abierto.</td><td>Iniciar sesión y confirmar ☁️ Al día. Revisar Dashboard, inventario global y alertas de stock negativo.</td></tr>
+        <tr><td><b>Durante el día</b></td><td>Registrar ventas, servicios, cambios, apartados, gastos, recepciones o traspasos. Cada operación descuenta/suma stock en el momento local.</td><td>Registrar compras, entradas, ajustes y traspasos. Supervisar ventas y stock de las tiendas que van sincronizando.</td></tr>
+        <tr><td><b>Si falta internet</b></td><td>Seguir trabajando normal. El indicador mostrará Sin internet o Pendiente. No borrar datos del navegador.</td><td>Puede seguir consultando lo último recibido; al volver internet se actualiza.</td></tr>
+        <tr><td><b>Al cerrar</b></td><td>Revisar gastos y formas de pago. Ir a Corte de Caja, revisar efectivo y pulsar Cerrar Corte. El corte se sincroniza automáticamente.</td><td>Revisar cortes de las tiendas en Corte de Caja / Historial. Comparar efectivo esperado y revisar incidencias.</td></tr>
+        <tr><td><b>Antes de irse</b></td><td>Confirmar indicador ☁️ Al día. Si quedó Pendiente, revisar conexión y pulsar el indicador para reintentar.</td><td>Sincronizar manualmente si hace falta y descargar reporte del día si se requiere. Respaldo JSON periódico.</td></tr>
+      </tbody>
+    </table>
+    <div class="rule-gold"></div>
+    <h3>El indicador de la barra superior</h3>
+    <table class="compact">
+      <thead><tr><th style="width:35mm">Indicador</th><th>Qué significa</th><th style="width:55mm">Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge gray">☁️ Local</span></td><td>No hay sesión de nube en este dispositivo.</td><td>Iniciar sesión en la nube si quieres sincronizar.</td></tr>
+        <tr><td><span class="badge blue">☁️ Pendiente</span></td><td>Hay sesión iniciada, pero aún no se ha sincronizado.</td><td>Pulsar el indicador o esperar el ciclo automático.</td></tr>
+        <tr><td><span class="badge gold">☁️ Sincronizando…</span></td><td>Está subiendo o bajando cambios.</td><td>Esperar; no cierres la ventana.</td></tr>
+        <tr><td><span class="badge green">☁️ Al día</span></td><td>Todo lo pendiente se sincronizó correctamente.</td><td>Continuar trabajando.</td></tr>
+        <tr><td><span class="badge gold">☁️ Sin internet</span></td><td>No hay conexión; se trabaja localmente.</td><td>Seguir vendiendo. Al volver internet reintenta solo.</td></tr>
+        <tr><td><span class="badge red">☁️ Error de sync</span></td><td>La última sincronización falló.</td><td>Pasar el cursor para ver detalle o entrar a Configuración → Datos → Nube. Reintentar.</td></tr>
+        <tr><td><span class="badge gold">☁️ Configurar nube</span></td><td>La matriz inició sesión pero aún no ha sembrado la nube.</td><td>Solo matriz: pulsar Sembrar nube desde esta matriz.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip"><strong>Sincronización automática</strong>La app intenta sincronizar cada ~30 segundos, al recuperar conexión, al volver a la pestaña y al pulsar el indicador. La sincronización manual siempre está disponible.<br><b>No se necesita descargar ni enviar JSON al final del día en modo nube.</b></div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">06</span></div>
+</section>
+
+<!-- ══════════════ 07 · SUCURSAL · PV I ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>05 · Guía de la sucursal · Punto de Venta (1)</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 05 · Sucursal</div>
+    <h2>Punto de Venta: registrar una venta</h2>
+    <p class="lead">La venta se guarda primero en el dispositivo, descuenta inventario al instante mediante el kardex local y se envía a la nube en la siguiente sincronización. Solo se muestran productos con existencia de <b>tu sucursal</b>.</p>
+    <div class="flow">
+      <div class="stepbox"><span class="step-h">Paso 1</span><b>Productos</b><span>Busca por código, medida o marca y agrega filas.</span></div>
+      <div class="stepbox"><span class="step-h">Paso 2</span><b>Servicios / cambio</b><span>Agrega montaje, balanceo u otro servicio; registra mercancía a cambio si aplica.</span></div>
+      <div class="stepbox"><span class="step-h">Paso 3</span><b>Pago</b><span>Elige métodos y montos hasta cubrir el total.</span></div>
+      <div class="stepbox"><span class="step-h">Paso 4</span><b>Guardar</b><span>Se crea el folio, se descuenta stock y se genera el historial.</span></div>
+    </div>
+    <h3>Antes de capturar</h3>
+    <div class="pillrow"><span>👤 Vendedor: selecciona tu nombre</span><span>📅 Fecha de la venta: normalmente hoy</span><span>🧾 Folio: vacío para generar uno nuevo o escribir/validar el que corresponda</span></div>
+    <ol class="steps">
+      <li><b>Ve a Punto de Venta → pestaña Nueva Venta.</b> En la parte superior aparecen los campos de folio, fecha, vendedor y sucursal activa.</li>
+      <li><b>Agrega un producto.</b> En la fila de producto escribe en el buscador (código, descripción, medida o marca) o despliega la lista. Selecciona el producto correcto: se llenan automáticamente descripción, costo y precio de venta, y la cantidad máxima disponible.</li>
+      <li><b>Ajusta la cantidad</b> en el campo <b>PZ</b>. No puedes vender más piezas de las disponibles sumando todas las filas del mismo producto. Si el producto está agotado no aparece en la lista del Punto de Venta.</li>
+      <li><b>Agrega más filas</b> con el botón de agregar producto si el cliente lleva varios artículos. Repite el proceso para cada uno.</li>
+      <li><b>Revisa el resumen</b> del lado derecho: subtotal, cambio, comisión de tarjeta, taxi si aplica, total a cobrar, utilidad y comisión del vendedor.</li>
+      <li><b>Captura la forma de pago</b> en la sección de pagos: elige el método (EFECTIVO, TRANSFERENCIA, TARJETA, etc.) y escribe el monto. Puedes agregar varias filas si el cliente paga con más de un método.</li>
+      <li><b>Verifica que el total pagado coincida con el total a cobrar.</b> La diferencia permitida es de ±$0.50 por redondeo; si no coincide, la app muestra el aviso y no guarda la venta.</li>
+      <li><b>Pulsa Guardar venta.</b> Si todo es correcto verás el mensaje de venta registrada con su folio. El inventario baja en ese instante en tu dispositivo y la venta se envía a la nube.</li>
+    </ol>
+    <div class="callout tip"><strong>Venta del día</strong>Si compraste mercancía para venderla el mismo día, marca la casilla <b>🏷️ Venta del día</b> en la fila del producto y elige el proveedor. Queda registrado en la venta y en el historial; no sustituye registrar la entrada de inventario cuando corresponda.</div>
+    <div class="callout info"><strong>Folios</strong>El botón de generar folio usa el consecutivo de la sucursal. Si escribes un folio manual, debe ser único en tu sucursal; la app rechaza folios duplicados y también los que ya usa un apartado activo.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">07</span></div>
+</section>
+
+<!-- ══════════════ 08 · SUCURSAL · PV II ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>05 · Guía de la sucursal · Punto de Venta (2)</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 05 · Sucursal</div>
+    <h2>Servicios, cambios, pagos y validaciones</h2>
+    <p class="lead">El Punto de Venta calcula el total y las comisiones automáticamente. Entiende cada concepto para cobrar bien y evitar diferencias de caja.</p>
+    <div class="grid2">
+      <div class="card goldline">
+        <h3><span class="icon-dot">🔧</span>Servicios</h3>
+        <p class="small">En la venta puedes agregar servicios configurados (montaje, balanceo, alineación) o un servicio personalizado con su descripción, costo y precio. El servicio suma al subtotal y a la utilidad, pero no descuenta inventario de llantas/rines.</p>
+        <p class="small mb0">La pestaña <b>Servicios</b> del Punto de Venta muestra la lista configurada. Su mantenimiento se hace en Configuración → Servicios (solo administrador).</p>
+      </div>
+      <div class="card greencard">
+        <h3><span class="icon-dot green">↔</span>Mercancía a cambio</h3>
+        <p class="small">Si el cliente entrega una llanta o rin a cuenta, agrega una fila en la sección de cambio: descripción, tipo de inventario (llanta/rin), estado, cantidad, valor, y datos extra del rin si aplica.</p>
+        <p class="small mb0">Si dejas marcada <b>Agregar automáticamente al inventario</b>, la pieza entra al stock de tu sucursal con un código <span class="chip">CAM-…</span> al confirmar la venta. El valor del cambio reduce el total a cobrar. Si no debe entrar al inventario, desmarca la casilla.</p>
+      </div>
+    </div>
+    <h3 class="mt3">Formas de pago, recargos y totales</h3>
+    <table>
+      <thead><tr><th style="width:37mm">Concepto en pantalla</th><th>Cómo funciona</th></tr></thead>
+      <tbody>
+        <tr><td><b>Métodos de pago</b></td><td>Puedes dividir el cobro en varios métodos. Cada método puede tener un factor de comisión configurado (por ejemplo, tarjeta con recargo). La comisión de tarjeta se calcula sobre el monto pagado con ese método y se muestra en el resumen.</td></tr>
+        <tr><td><b>Cargo por tarjeta trasladado al cliente</b></td><td>Si activas la casilla, puedes agregar un porcentaje o monto de recargo que se suma al total a cobrar. Verifica que las filas de pago incluyan ese cargo; si no, aparecerá una diferencia.</td></tr>
+        <tr><td><b>Taxi</b></td><td>Si activas el taxi, el monto se registra en la venta como gasto del día y se resta de la utilidad y del efectivo a entregar en el corte. No aumenta el total a cobrar al cliente.</td></tr>
+        <tr><td><b>Comisión del vendedor</b></td><td>Se calcula como porcentaje de la utilidad positiva según el porcentaje configurado en General. Se guarda con la venta y se refleja en reportes.</td></tr>
+        <tr><td><b>Factura</b></td><td>Si el cliente solicita factura, selecciona Sí y captura nombre y RFC. Los datos se guardan con la venta para referencia; no se timbra ante el SAT desde esta aplicación.</td></tr>
+      </tbody>
+    </table>
+    <h3>Mensajes de validación y cómo resolverlos</h3>
+    <table class="compact">
+      <thead><tr><th style="width:58mm">Mensaje o situación</th><th>Causa</th><th>Solución</th></tr></thead>
+      <tbody>
+        <tr><td><b>Stock insuficiente</b></td><td>La cantidad total de una o varias filas supera las piezas disponibles en tu sucursal.</td><td>Ajusta la cantidad o pide a la matriz que registre la entrada/traspaso que falta. No vendas de otra sucursal.</td></tr>
+        <tr><td><b>…pertenece a otra sucursal</b></td><td>El producto seleccionado no es de tu tienda (por ejemplo, quedó una fila antigua después de cambiar de sucursal).</td><td>Elimina la fila y vuelve a seleccionar el producto de tu sucursal.</td></tr>
+        <tr><td><b>El total pagado no coincide con el total a cobrar</b></td><td>Los montos de pago no suman el total (o incluyen de más).</td><td>Corrige las filas de pago o el recargo. La suma debe quedar dentro de ±$0.50.</td></tr>
+        <tr><td><b>El corte de caja de esa fecha ya está cerrado</b></td><td>La venta tiene fecha de un día ya cerrado en tu sucursal.</td><td>Usa la fecha de hoy o pide al administrador que reabra el corte si realmente necesitas registrar en ese día.</td></tr>
+        <tr><td><b>Ya existe un documento con ese folio</b></td><td>El folio capturado ya está usado por otra venta o apartado activo de la sucursal.</td><td>Genera un folio nuevo; no reutilices folios.</td></tr>
+        <tr><td><b>Agrega al menos un producto o servicio</b></td><td>No hay filas con descripción/precio.</td><td>Selecciona al menos un producto o captura un servicio personalizado.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip"><strong>Después de guardar</strong>La venta queda en <b>Punto de Venta → Historial</b> y en reportes. Puedes abrir el detalle para revisar productos, pagos, cambio, taxi, utilidad y comisiones. El folleto rojo de <b>Salir</b> no cierra la caja: para cerrar el día hay que usar <b>Corte de Caja</b>.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">08</span></div>
+</section>
+
+<!-- ══════════════ 09 · SUCURSAL · APARTADOS ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>05 · Guía de la sucursal · Apartados</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 05 · Sucursal</div>
+    <h2>Apartados: reservar, abonar y liquidar</h2>
+    <p class="lead">Un apartado reserva mercancía y descuenta inventario <b>desde que se crea</b>. Los abonos no vuelven a tocar inventario; al liquidar se genera la venta formal sin descontar dos veces.</p>
+    <div class="flow">
+      <div class="stepbox"><span class="step-h">1 · Crear</span><b>Apartado</b><span>Se elige cliente, anticipo y método. El stock baja de inmediato (reserva).</span></div>
+      <div class="stepbox"><span class="step-h">2 · Abonar</span><b>Pagos parciales</b><span>Se registran en el historial del apartado. El saldo disminuye; el stock no cambia.</span></div>
+      <div class="stepbox"><span class="step-h">3 · Liquidar</span><b>Venta formal</b><span>Al llegar el saldo a $0 se crea la venta con el total. No se descuenta stock otra vez.</span></div>
+      <div class="stepbox"><span class="step-h">Alterno</span><b>Cancelar</b><span>Solo si sigue activo. Devuelve las piezas al inventario mediante reverso.</span></div>
+    </div>
+    <div class="grid2">
+      <div class="card goldline">
+        <h3><span class="icon-dot">＋</span>Crear un apartado</h3>
+        <ol class="steps mt2">
+          <li>En <b>Punto de Venta → Nueva Venta</b>, captura los productos y/o servicios que el cliente va a apartar, igual que en una venta.</li>
+          <li>Pulsa la opción de <b>Apartado</b> (pestaña <b>Apartados</b> o botón correspondiente en la venta). La app muestra el total y pide los datos del cliente.</li>
+          <li>Captura <b>nombre del cliente</b> (obligatorio), teléfono, <b>anticipo</b>, <b>método del anticipo</b> y comentario.</li>
+          <li>Confirma. Se genera el folio del apartado, se descuenta el inventario de esos productos y queda en estado <b>ACTIVO</b> con su saldo.</li>
+        </ol>
+        <p class="small mb0">Reglas: el anticipo debe ser mayor a cero y no puede superar el total; debe haber stock suficiente en tu sucursal; el folio no puede repetirse.</p>
+      </div>
+      <div class="card greencard">
+        <h3><span class="icon-dot green">$</span>Abonar o liquidar</h3>
+        <ol class="steps mt2">
+          <li>Ve a <b>Punto de Venta → Apartados</b>. Puedes filtrar por estado o buscar por folio/cliente.</li>
+          <li>En un apartado activo pulsa el botón de pago <b>💰</b> para abrir la ventana de liquidación/abono.</li>
+          <li>Escribe el <b>monto</b> recibido (no puede exceder el saldo) y el <b>método de pago</b>; agrega notas si hace falta.</li>
+          <li>Si queda saldo, el apartado sigue activo y el abono queda registrado en la bitácora de pagos.</li>
+          <li>Si el saldo llega a cero, el estado pasa a <b>LIQUIDADO</b> y se crea automáticamente la venta formal con el mismo folio. El inventario ya estaba descontado desde la creación.</li>
+        </ol>
+        <div class="callout tip mb0"><strong>Importante</strong>Un apartado liquidado ya no se puede volver a liquidar ni cancelar. Si necesitas corregir algo, hazlo con el administrador mediante una venta/cancelación o ajuste.</div>
+      </div>
+    </div>
+    <h3 class="mt3">Cancelar un apartado</h3>
+    <table class="compact">
+      <thead><tr><th style="width:36mm">Situación</th><th>Qué permite el sistema</th></tr></thead>
+      <tbody>
+        <tr><td><b>Apartado activo</b></td><td>El botón <b>✕</b> pide confirmación, marca el apartado como CANCELADO y genera un evento de reverso que devuelve al inventario las piezas reservadas. Solo se permite una vez.</td></tr>
+        <tr><td><b>Apartado liquidado o ya cancelado</b></td><td>No se puede volver a cancelar ni restaurar stock. El botón no está disponible o la acción se rechaza.</td></tr>
+        <tr><td><b>Cliente con abonos parciales</b></td><td>La cancelación devuelve el inventario; la devolución de dinero al cliente es un acuerdo comercial que debes gestionar aparte y anotar en el comentario.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout info"><strong>Control de tu cartera de apartados</strong>La pestaña <b>Apartados</b> es tu lista de pendientes: los activos muestran cuánto falta por cobrar. Revisa periódicamente los apartados activos antiguos y da seguimiento a los clientes. Si el inventario apartado se dañó o ya no está, no lo canceles sin autorización del administrador.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">09</span></div>
+</section>
+
+<!-- ══════════════ 10 · SUCURSAL · GASTOS, HISTORIAL, INVENTARIO ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>05 · Guía de la sucursal · Gastos e inventario</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 05 · Sucursal</div>
+    <h2>Gastos, historial e inventario de la tienda</h2>
+    <p class="lead">Estas pantallas te permiten registrar salidas de dinero, consultar lo que vendiste y revisar existencias y movimientos de tu sucursal.</p>
+    <div class="grid2">
+      <div class="card redcard">
+        <h3><span class="icon-dot red">−</span>Registrar un gasto</h3>
+        <ol class="steps mt2">
+          <li>Ve a <b>Punto de Venta → Gastos</b>.</li>
+          <li>Completa <b>fecha</b>, <b>concepto</b>, <b>monto</b> y <b>sucursal</b> (tu usuario de tienda la tiene fija; la matriz puede elegirla).</li>
+          <li>Agrega notas si hace falta (folio de compra, motivo, proveedor).</li>
+          <li>Pulsa <b>Registrar Gasto</b>. El gasto aparece en la lista y se descuenta del efectivo a entregar del día en el corte.</li>
+        </ol>
+        <p class="small mb0">Solo un administrador puede eliminar un gasto; si te equivocaste, avísale. El gasto no modifica inventario: para una compra de mercancía debes registrar además la entrada correspondiente.</p>
+      </div>
+      <div class="card bluecard">
+        <h3><span class="icon-dot blue">≡</span>Historial de ventas del día</h3>
+        <ol class="steps mt2">
+          <li>Ve a <b>Punto de Venta → Historial</b>.</li>
+          <li>Elige la fecha (y sucursal si eres administrador). La tabla muestra folio, vendedor, métodos, factura, subtotal, comisión, taxi, utilidad, total y estado.</li>
+          <li>Haz clic en una venta para abrir su detalle: productos, servicios, pagos, cambio, utilidad y comisiones.</li>
+          <li>Las ventas canceladas quedan marcadas en rojo y con su motivo. No las borres de tu mente: siguen en el historial para auditoría.</li>
+        </ol>
+        <p class="small mb0">Según tu rol, los botones para cancelar o eliminar una venta pueden no estar visibles; esas acciones son de administrador. Si necesitas corregir una venta, contacta a la matriz.</p>
+      </div>
+    </div>
+    <h3 class="mt3">Inv. Sucursal: tu inventario</h3>
+    <p class="mb2">Ve al menú lateral <b>🏪 Inv. Sucursal</b>. La app muestra dos tablas: llantas y rines de tu tienda. Puedes buscar por código, descripción, marca o medida y activar la casilla de solo disponibles.</p>
+    <div class="grid3">
+      <div class="card"><div class="row"><span class="badge green">OK</span></div><p class="small mt2 mb0">Más de 2 piezas disponibles. Sin acción inmediata.</p></div>
+      <div class="card"><div class="row"><span class="badge gold">BAJO</span></div><p class="small mt2 mb0">1 o 2 piezas (o ≤2). Considera solicitar reabasto a la matriz antes de quedarte sin existencia.</p></div>
+      <div class="card"><div class="row"><span class="badge red">AGOTADO / NEGATIVO</span></div><p class="small mt2 mb0">Cero o menos de cero. El negativo indica que vendiste más de lo registrado; revisa con la matriz, generalmente falta registrar una compra o traspaso.</p></div>
+    </div>
+    <h4 class="mt3">Movimientos de la sucursal (kardex visible)</h4>
+    <p class="small">Debajo del inventario aparece la lista de movimientos recientes de tu sucursal: fecha/hora, tipo (VENTA, ENTRADA, SALIDA, TRASPASO →/←, APARTADO, DEVOLUCIÓN, CONCILLIACIÓN, AJUSTE), código, descripción, cantidad con signo (+/−), referencia y folio. Es la forma más rápida de explicar por qué un producto tiene su saldo actual.</p>
+    <div class="callout info"><strong>¿Puedo capturar una entrada o salida?</strong>En Inv. Sucursal pueden aparecer botones <b>➕ Recibir</b>, <b>➖ Salida</b> o <b>↔ Traspasar</b> para movimientos individuales, dependiendo de los permisos de tu usuario. La carga masiva, altas de productos, cambios de costo/precio y ajustes generales son exclusivos del administrador. Si no ves el botón, pide a la matriz registrar el movimiento.</div>
+    <div class="callout warn"><strong>No confundas gasto con compra</strong>Un gasto (renta, luz, papel) solo afecta caja. Una compra de mercancía debe registrarse como <b>entrada de inventario</b> (aumenta piezas). Si registras solo el gasto, el inventario quedará corto.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">10</span></div>
+</section>
+
+<!-- ══════════════ 11 · SUCURSAL · CORTE ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>05 · Guía de la sucursal · Corte de Caja</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 05 · Sucursal</div>
+    <h2>Corte de Caja: cerrar el día con números claros</h2>
+    <p class="lead">El corte resume las ventas, anticipos/abonos de apartados, gastos, taxis y efectivo de una fecha y sucursal. Al cerrarlo, las ventas de ese día y sucursal quedan bloqueadas para nuevas operaciones y solo un administrador puede reabrirlo.</p>
+    <div class="grid2">
+      <div class="card goldline">
+        <h3><span class="icon-dot">1</span>Revisar antes de cerrar</h3>
+        <ol class="steps mt2">
+          <li>Ve al menú <b>🏧 Corte de Caja</b>. Selecciona la <b>fecha</b> (y sucursal si eres matriz; tu tienda queda fija).</li>
+          <li>Verifica la lista de <b>Ventas del Día</b>: folios, vendedores, métodos, productos/servicios y totales. Abre el detalle si alguna no te cuadra.</li>
+          <li>Revisa <b>Gastos del Día</b> (incluye taxis de ventas) y el desglose por método de pago.</li>
+          <li>Confirma que todos los gastos del día estén capturados y que no falten ventas.</li>
+        </ol>
+        <div class="callout tip mb0"><strong>Apartados</strong>Los anticipos y abonos cobrados hoy aparecen como <b>Anticipos / Abonos</b>. Una venta por liquidación de apartado se muestra separada como “ya cobrada”: su dinero se contó cuando se recibió el abono. No se suman dos veces.</div>
+      </div>
+      <div class="card greencard">
+        <h3><span class="icon-dot green">2</span>Cerrar el corte</h3>
+        <ol class="steps mt2">
+          <li>Cuando todo esté revisado, pulsa <b>🔒 Cerrar Corte</b>.</li>
+          <li>Confirma el resumen que muestra la app: número de ventas de contado, liquidaciones, anticipos, gastos, taxi y efectivo a entregar.</li>
+          <li>El corte queda registrado en <b>Cortes Cerrados</b> con fecha, hora, usuario y totales.</li>
+          <li>Si después necesitas modificar algo, solo un administrador puede pulsar <b>🔓 Reabrir</b> en la lista de cortes.</li>
+        </ol>
+        <div class="callout warn mb0"><strong>No cierres antes de tiempo</strong>Mientras el corte esté cerrado no podrás registrar ventas, apartados ni gastos con esa fecha/sucursal, y la app rechazará liquidaciones de hoy si el corte actual está cerrado.</div>
+      </div>
+    </div>
+    <h3 class="mt3">Cómo se calculan los números del corte</h3>
+    <table>
+      <thead><tr><th style="width:45mm">Concepto</th><th>Fórmula / significado</th></tr></thead>
+      <tbody>
+        <tr><td><b>Ventas de contado</b></td><td>Ventas de la fecha y sucursal que no son liquidación de apartado y no están canceladas.</td></tr>
+        <tr><td><b>Anticipos / abonos</b></td><td>Todos los pagos recibidos hoy por apartados de la sucursal, incluido el pago final de una liquidación.</td></tr>
+        <tr><td><b>Total entradas</b></td><td>Ventas de contado + anticipos/abonos del día.</td></tr>
+        <tr><td><b>Gastos / salidas</b></td><td>Gastos registrados del día + taxi de las ventas. No incluye comisiones de tarjeta: esas ya están consideradas en la utilidad de la venta.</td></tr>
+        <tr><td><b>Efectivo a entregar</b></td><td>Efectivo recibido por ventas de contado + efectivo de anticipos/abonos − total de gastos y taxis. No es lo mismo que la utilidad.</td></tr>
+        <tr><td><b>Utilidad neta mostrada</b></td><td>Utilidad de ventas del día − gastos/salidas del día. Es un indicador de gestión, no el efectivo físico de la caja.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout dark"><strong>Checklist de cierre de la tienda</strong>☐ Revisé ventas y gastos del día · ☐ Todos los apartados/pagos del día están capturados · ☐ Cerré el corte de mi sucursal · ☐ El indicador de la barra superior está en ☁️ Al día o pendiente solo por falta de internet · ☐ Guardé/entregué el efectivo según el procedimiento interno.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">11</span></div>
+</section>
+
+<!-- ══════════════ 12 · SUCURSAL · OFFLINE ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>05 · Guía de la sucursal · Trabajar sin internet</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 05 · Sucursal</div>
+    <h2>Qué pasa cuando se cae el internet</h2>
+    <p class="lead">La aplicación está diseñada para seguir vendiendo sin conexión. Lo único que cambia es que los cambios se quedan pendientes en el dispositivo hasta que vuelva la señal y se complete la sincronización.</p>
+    <div class="grid2">
+      <div class="card greencard">
+        <h3><span class="icon-dot green">✓</span>Puedes seguir haciendo</h3>
+        <ul class="small mb0">
+          <li>Vender y cobrar en Punto de Venta.</li>
+          <li>Crear, abonar o liquidar apartados (mientras el corte de la fecha no esté cerrado).</li>
+          <li>Registrar gastos.</li>
+          <li>Capturar movimientos locales permitidos por tu rol: recepciones, salidas o traspasos individuales, y consultar tu inventario e historial.</li>
+          <li>Cerrar el corte del día; el corte quedará pendiente de subir.</li>
+        </ul>
+      </div>
+      <div class="card redcard">
+        <h3><span class="icon-dot red">!</span>Evita hacer</h3>
+        <ul class="small mb0">
+          <li>Borrar los datos del navegador, cambiar de navegador o usar una ventana de incógnito: perderías la copia local no sincronizada.</li>
+          <li>Desinstalar o cambiar de dispositivo antes de ver ☁️ Al día.</li>
+          <li>Trabajar simultáneamente en dos dispositivos de la misma tienda (puede duplicar ventas o dejar stock inconsistente).</li>
+          <li>Compartir tu PIN o dejar la sesión abierta en un equipo ajeno.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="rule-gold"></div>
+    <h3>Procedimiento recomendado</h3>
+    <ol class="steps">
+      <li><b>Antes de que falle:</b> verifica que la barra superior diga <b>☁️ Al día</b> al iniciar el día. Mantén la sesión de nube iniciada en el dispositivo principal de la tienda.</li>
+      <li><b>Si se cae internet:</b> no cierres la ventana. El indicador cambiará a <b>☁️ Sin internet</b> o seguirá en <b>☁️ Pendiente</b>. Puedes seguir capturando.</li>
+      <li><b>Si tienes que recargar la página sin internet:</b> en la pantalla de acceso pulsa <b>☁️ Entrar sin conexión como…</b> usando el perfil cacheado. Si nunca habías iniciado sesión en ese dispositivo, no podrás entrar sin conexión.</li>
+      <li><b>Al volver la señal:</b> la app reintenta automáticamente cada ~30 s, al recuperar conexión y al pulsar el indicador <b>☁️</b>. También puedes ir a Configuración → Datos → Nube → <b>Sincronizar ahora</b> (si tu rol lo permite).</li>
+      <li><b>Espera a que el indicador quede en ☁️ Al día.</b> Si aparece Error de sync, pulsa el indicador o abre la tarjeta de nube para ver el detalle y avisa al administrador.</li>
+    </ol>
+    <div class="callout info"><strong>¿Cómo se yo si quedó algo pendiente?</strong>El indicador de la barra superior muestra Pendiente o Sin internet mientras haya cambios por subir. En Configuración → Datos → Nube puedes ver el número de movimientos locales pendientes; ese panel es visible para la matriz. Si la tienda no ve Configuración, revise el indicador antes de cerrar la jornada.</div>
+    <div class="callout warn"><strong>Ventas simultáneas sin conexión</strong>La app no aparta stock entre dispositivos mientras están desconectados. Si dos dispositivos venden la misma última pieza, al sincronizar ambas ventas se aplican y el stock puede quedar en negativo. Es una señal de alerta, no un error que se borre solo: la matriz debe revisar y hacer el ajuste correspondiente.</div>
+    <h3>Ejemplo de un día sin internet</h3>
+    <table class="compact">
+      <thead><tr><th style="width:22mm">Hora</th><th>Qué ocurrió</th><th>Stock LL-DEP en la tienda</th></tr></thead>
+      <tbody>
+        <tr><td>08:55</td><td>La tienda descargó su inventario: 6 piezas de LL-DEP.</td><td class="r">6</td></tr>
+        <tr><td>09:00–10:30</td><td>Se venden 2+2+2+1 piezas sin internet. La tienda no sabe aún de una compra en tránsito.</td><td class="r">−1</td></tr>
+        <tr><td>10:45</td><td>La matriz registra una compra de +6 para esa tienda; el evento queda en la nube esperando a la tienda.</td><td class="r">−1</td></tr>
+        <tr><td>12:00</td><td>Vuelve internet. La tienda sube sus ventas y recibe la compra +6.</td><td class="r">5</td></tr>
+        <tr><td>14:00</td><td>La tienda vende 3 piezas más del stock repuesto.</td><td class="r">2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">12</span></div>
+</section>
+
+<!-- ══════════════ 13 · MATRIZ · SUPERVISIÓN ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>06 · Guía de la matriz · Supervisión diaria</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 06 · Matriz / Administración</div>
+    <h2>La matriz: ver todo sin perseguir archivos</h2>
+    <p class="lead">Como administrador ves todas las sucursales y tu propia operación de mostrador. Las ventas, gastos, apartados, cortes y movimientos de inventario de las tiendas llegan solos cuando cada dispositivo sincroniza. La matriz supervisa y corrige; no autoriza cada operación antes de que ocurra.</p>
+    <div class="grid2">
+      <div class="card bluecard">
+        <h3><span class="icon-dot blue">☀</span>Al iniciar el día</h3>
+        <ol class="steps mt2">
+          <li>Abre la dirección oficial e inicia sesión local como administrador (PIN) o entra con tu usuario de nube.</li>
+          <li>Revisa el indicador de la barra superior: debe estar en <b>☁️ Al día</b>. Si dice Sincronizando o Pendiente, espera unos segundos o pulsa el indicador para forzar la sincronización.</li>
+          <li>Entra al <b>Dashboard</b>: ventas de hoy y del mes, gastos, operaciones y gráficos.</li>
+          <li>Revisa <b>Inventario Global</b> e <b>Inventario Rines</b>: busca saldos negativos o productos agotados en sucursales.</li>
+          <li>Consulta <b>Corte de Caja</b> del día anterior y revisa que las tiendas hayan cerrado.</li>
+        </ol>
+      </div>
+      <div class="card goldline">
+        <h3><span class="icon-dot">↻</span>Durante el día</h3>
+        <ul class="small mb0">
+          <li>Las ventas de las tiendas aparecen en <b>Reportes</b> e <b>Historial</b> conforme se sincronizan; el stock de cada sucursal baja automáticamente.</li>
+          <li>Las compras, traspasos y ajustes que registres se envían a las tiendas afectadas en su siguiente sincronización.</li>
+          <li>Puedes registrar ventas de mostrador de la matriz igual que una tienda, y también gastos de matriz.</li>
+          <li>Si una tienda está sin internet, sus cambios se verán cuando recupere conexión. No hay que pedirle archivos.</li>
+        </ul>
+      </div>
+    </div>
+    <h3 class="mt3">Qué información recibes de cada sucursal</h3>
+    <table>
+      <thead><tr><th style="width:34mm">Elemento</th><th>Qué ves en la matriz</th><th>Qué puedes hacer</th></tr></thead>
+      <tbody>
+        <tr><td><b>Ventas</b></td><td>Folio, fecha, hora, vendedor, sucursal, productos/servicios, pagos, total, utilidad, comisiones, cancelación.</td><td>Consultar, reportar, exportar. La copia de una venta importada es de <b>solo lectura</b>: para cancelarla hay que hacerlo en la sucursal de origen.</td></tr>
+        <tr><td><b>Gastos</b></td><td>Concepto, monto, fecha, notas y sucursal.</td><td>Consultar y reportar. La eliminación de gastos es una acción de administrador con PIN.</td></tr>
+        <tr><td><b>Apartados</b></td><td>Cliente, productos, total, anticipo, saldo, pagos, estado.</td><td>Supervisar cartera y liquidaciones. Los abonos hechos en la tienda llegan actualizados.</td></tr>
+        <tr><td><b>Movimientos de inventario</b></td><td>Ventas, compras/entradas, salidas, apartados, devoluciones, traspasos, ajustes y conciliaciones.</td><td>Revisar el kardex y el saldo por sucursal. Corregir con entradas/salidas o ajustes, no reescribiendo la historia.</td></tr>
+        <tr><td><b>Cortes de caja</b></td><td>Cortes cerrados con fecha, responsable, ventas, gastos y efectivo.</td><td>Consultar y reabrir solo si es imprescindible (acción de administrador).</td></tr>
+      </tbody>
+    </table>
+    <div class="callout warn"><strong>No hay flujo de aprobación</strong>La matriz no recibe solicitudes “pendientes de autorizar” para ventas o movimientos: se aplican automáticamente. Si más adelante se activa un flujo de aprobación para operaciones sensibles (cancelaciones, ajustes, gastos altos), se documentará como una actualización distinta. Por ahora, la matriz <b>supervisa y corrige después</b>; las ventas importadas de una tienda no se cancelan desde la copia de la matriz.</div>
+    <div class="callout tip"><strong>Rutina de supervisión recomendada</strong>Por la mañana: revisar saldos negativos y cortes del día anterior. Al mediodía: revisar ventas y apartados activos. Al cierre: confirmar que las tiendas estén al día y descargar reportes si se necesitan para dirección.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">13</span></div>
+</section>
+
+<!-- ══════════════ 14 · MATRIZ · INVENTARIO Y CATÁLOGO ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>06 · Guía de la matriz · Inventario y catálogo</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 06 · Matriz / Administración</div>
+    <h2>Inventario y catálogo</h2>
+    <p class="lead">La matriz concentra el inventario de llantas y rines de todas las sucursales. Desde aquí se consultan existencias, se corrigen datos de productos y se comparten catálogos actualizados.</p>
+    <div class="grid2">
+      <div class="card bluecard">
+        <h3><span class="icon-dot blue">▦</span>Inventario Global (llantas)</h3>
+        <p class="small">Menú <b>📦 Inventario Global</b>. Tiene pestañas <b>📥 Cargar CSV</b> y <b>📋 Ver Inventario</b>. En la vista puedes filtrar por sucursal, estado y búsqueda; la casilla <b>solo disponibles</b> oculta agotados. Columnas: sucursal, código, estado, descripción/medida, piezas, costo, precio, utilidad y porcentaje de margen.</p>
+        <p class="small mb0">Cada fila es un producto por sucursal. Los botones ✏️ y ✕ para editar/eliminar solo aparecen al administrador.</p>
+      </div>
+      <div class="card goldline">
+        <h3><span class="icon-dot">⚙</span>Inventario Rines</h3>
+        <p class="small">Menú <b>⚙️ Inventario Rines</b>. Misma lógica con campos propios: marca, medida del rin, ancho, barrenación, offset, centro de barrenación, material, color, piezas, costo y precio.</p>
+        <p class="small mb0">El botón <b>📸</b> abre la foto del rin si configuraste la URL base de imágenes. Puedes buscar por código, marca, medida o barrenación.</p>
+      </div>
+    </div>
+    <h3 class="mt3">Altas y ediciones de productos</h3>
+    <table class="compact">
+      <thead><tr><th style="width:39mm">Acción</th><th>Cómo se hace</th></tr></thead>
+      <tbody>
+        <tr><td><b>➕ Nuevo producto / Nuevo Rin</b></td><td>Botón verde en Inventario Global / Rines. Captura descripción, medida, estado, costo, precio, proveedor (obligatorio en alta) y sucursal. El código puede generarse automáticamente o escribirse manualmente si es único por sucursal.</td></tr>
+        <tr><td><b>Editar producto</b></td><td>Botón ✏️ en la fila. Puedes corregir descripción, medida, estado, costo, precio y piezas. Un cambio de piezas genera un <b>ajuste</b> en el kardex (no se permite cambiar código, sucursal o tipo de un producto existente: si necesitas hacerlo, elimínalo y créalo de nuevo).</td></tr>
+        <tr><td><b>Eliminar producto</b></td><td>Botón ✕. Pide confirmación. Si tenía piezas, se registra un ajuste negativo. La eliminación está reservada al administrador; no la uses si solo quieres reportar un error de stock.</td></tr>
+        <tr><td><b>Alta duplicada</b></td><td>Si agregas un código que ya existe en la sucursal, la app pregunta si deseas sumar piezas y actualizar precios. Confirma solo si de verdad es una recepción adicional.</td></tr>
+      </tbody>
+    </table>
+    <h3>Importar y exportar inventario CSV</h3>
+    <div class="flow">
+      <div class="stepbox"><span class="step-h">Importar</span><b>Elegir archivo</b><span>Plantilla o CSV ancho por sucursal, o formato largo con columnas Sucursal/Pz.</span></div>
+      <div class="stepbox"><span class="step-h">Previsualizar</span><b>Revisar registros</b><span>La app muestra cuántos registros y sucursales detectó antes de aplicar.</span></div>
+      <div class="stepbox"><span class="step-h">Confirmar</span><b>Actualizar/Agregar</b><span>Suma o actualiza por sucursal+código sin borrar los demás.</span></div>
+      <div class="stepbox"><span class="step-h">Cuidado</span><b>Reemplazar todo</b><span>Borra el inventario actual de ese tipo y deja solo el CSV.</span></div>
+    </div>
+    <div class="callout warn"><strong>Reemplazar todo es destructivo</strong>Usa «Actualizar / Agregar» para cargas normales. «Reemplazar todo» solo tiene sentido en una carga inicial controlada; puede eliminar stock capturado o dejar productos huérfanos. Haz respaldo JSON antes de cualquier carga masiva.</div>
+    <div class="callout tip"><strong>Exportar para compartir o respaldar</strong>En Inventario Global/Rines el botón <b>📥 CSV</b> descarga el inventario filtrado. El archivo se puede volver a importar: conserva sucursal por id, medida, marca, piezas, costos y precios. La plantilla se descarga desde la pestaña de carga.</div>
+    <div class="callout info"><strong>Catálogo y nube</strong>Cuando la matriz sincroniza, publica en Supabase las sucursales y los productos (nombres, costos, precios). Las tiendas nuevas descargan ese catálogo al vincularse. Una tienda ya vinculada conserva el catálogo local hasta que se actualice su snapshot; sus ventas usan el precio local. Si cambias precios, avisa a las tiendas y coordina la actualización de catálogo.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">14</span></div>
+</section>
+
+<!-- ══════════════ 15 · MATRIZ · COMPRAS, TRASPASOS, CORRECCIONES ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>06 · Guía de la matriz · Movimientos y correcciones</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 06 · Matriz / Administración</div>
+    <h2>Compras, traspasos, ajustes y correcciones</h2>
+    <p class="lead">Todo cambio de inventario se registra como evento. La matriz puede capturar compras, ventas, salidas, ajustes y traspasos para cualquier sucursal; las tiendas reciben automáticamente los movimientos que les corresponden.</p>
+    <div class="grid3">
+      <div class="card greencard"><h3><span class="icon-dot green">＋</span>Recibir (entrada)</h3><p class="small mb0">Aumenta piezas en la sucursal elegida. En Inventario Global/Rines pulsa <b>➕ Recibir</b> para carga masiva, o en Inv. Sucursal usa el movimiento individual. En la carga masiva se elige proveedor, sucursal, productos, cantidades y opcionalmente actualizar costo/precio.</p></div>
+      <div class="card redcard"><h3><span class="icon-dot red">−</span>Dar salida</h3><p class="small mb0">Disminuye piezas: merma, uso interno, garantía o devolución a proveedor. Pide sucursal, producto, cantidad y nota. Exige stock suficiente en el momento de capturar; si el stock es insuficiente, rechaza la operación.</p></div>
+      <div class="card bluecard"><h3><span class="icon-dot blue">↔</span>Traspasar</h3><p class="small mb0">Mueve piezas de una sucursal a otra. Se registran automáticamente <b>dos eventos</b>: salida en origen y entrada en destino, con un identificador común. La tienda destino recibe la entrada en su siguiente sincronización.</p></div>
+    </div>
+    <h3 class="mt3">Cómo registrar un movimiento masivo o traspaso</h3>
+    <ol class="steps">
+      <li><b>Entra a Inventario Global (llantas) o Inventario Rines</b> y pulsa el botón correspondiente: <b>➕ Recibir</b>, <b>➖ Dar salida</b> o <b>↔ Traspasar</b>. (Si usas Inv. Sucursal, los botones individuales funcionan igual pero fila por fila.)</li>
+      <li><b>Selecciona la sucursal</b> origen/destino y el proveedor si es una entrada. En traspaso, origen y destino deben ser distintos.</li>
+      <li><b>Agrega filas de producto:</b> busca por código/descripción/marca, selecciona el producto, captura cantidad y nota. Puedes agregar varios productos en una sola operación.</li>
+      <li><b>Opcional en entradas:</b> actualizar costo unitario y/o precio de venta del producto. Si dejas vacío, conserva el actual. En salidas/traspasos no se modifican precios.</li>
+      <li><b>Revisa el resumen</b> y pulsa <b>Confirmar</b>. La app valida todas las filas antes de aplicar; si una tiene un error, no aplica ninguna. La operación se registra en el kardex con su fecha, hora, referencia y usuario.</li>
+      <li><b>Verifica el resultado</b> en Inv. Sucursal: los movimientos recientes deben mostrar ENTRADA/SALIDA/TRASPASO con su cantidad (+/−) y el stock actualizado. Al sincronizar, la nube y las tiendas reciben el cambio.</li>
+    </ol>
+    <div class="callout warn"><strong>Traspasos: no captures la entrada a mano en destino</strong>Un traspaso ya genera la salida de origen y la entrada de destino. Si además registras una entrada manual en la tienda destino, duplicarás el stock. Revisa el kardex si tienes dudas.</div>
+    <h3>Ajustes y correcciones: reglas de oro</h3>
+    <table>
+      <thead><tr><th style="width:47mm">Situación</th><th>Procedimiento correcto</th></tr></thead>
+      <tbody>
+        <tr><td><b>Cambié solo el precio o descripción</b></td><td>Edita el producto. No se genera evento de stock si las piezas no cambian; se actualiza el catálogo. Se publicará en la siguiente sincronización de la matriz.</td></tr>
+        <tr><td><b>El conteo físico no coincide</b></td><td>Edita las piezas del producto en Inv. Sucursal (o crea un ajuste si usas el botón de movimiento). El kardex guarda la diferencia. Anota el motivo en la referencia/nota.</td></tr>
+        <tr><td><b>Venta equivocada de una tienda</b></td><td>La cancelación se hace en el dispositivo de la <b>sucursal de origen</b>. Ahí se pide motivo y PIN de administrador. Al sincronizar, la matriz ve la venta como cancelada y recibe el reverso de inventario. La copia de la matriz no permite cancelar ventas importadas.</td></tr>
+        <tr><td><b>Eliminar una venta</b></td><td>Solo para errores de captura, desde la sucursal de origen y con permisos de administrador. Si no estaba cancelada, restaura inventario; si ya estaba cancelada, no vuelve a restaurar. Queda registro en el historial.</td></tr>
+        <tr><td><b>Stock negativo</b></td><td>No lo borres ni lo “recortes”. Investiga el kardex: normalmente falta registrar una compra/entrada, un traspaso o una salida. Registra el movimiento faltante o un ajuste documentado. El negativo puede ser temporal mientras llega un evento en camino.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout info"><strong>Idempotencia y traspasos en la nube</strong>Cada evento tiene un id único. Reintentar una sincronización no duplica compras, ventas ni traspasos. Un traspaso viaja con sus dos piernas (salida y entrada); la matriz no necesita crear nada adicional. Si la tienda destino estaba sin internet, verá la entrada al reconectarse.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">15</span></div>
+</section>
+
+<!-- ══════════════ 16 · MATRIZ · REPORTES ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>06 · Guía de la matriz · Reportes y exportaciones</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 06 · Matriz / Administración</div>
+    <h2>Reportes y exportaciones</h2>
+    <p class="lead">El módulo de Reportes consolida las ventas del periodo seleccionado con gráficos, rankings, utilidad, comisiones y alertas de inventario. Los datos de las sucursales aparecen conforme se sincronizan.</p>
+    <div class="grid2">
+      <div class="card goldline">
+        <h3><span class="icon-dot">⚙</span>Filtros del reporte</h3>
+        <ul class="small">
+          <li><b>Periodo:</b> botones de hoy, semana, mes o año; o bien rango <b>desde / hasta</b>; o un <b>mes</b> específico; o un <b>día específico</b> para la tabla de ventas.</li>
+          <li><b>Sucursal:</b> Todas o una tienda en particular.</li>
+          <li><b>Vendedor:</b> filtra para analizar comisiones o desempeño individual.</li>
+        </ul>
+        <div class="callout tip mb0"><strong>Antes de exportar</strong>Confirma periodo, sucursal y vendedor. El PDF/CSV/WhatsApp usa los filtros activos. Si eliges un día específico, la tabla de ventas muestra solo ese día; los indicadores principales usan el periodo seleccionado.</div>
+      </div>
+      <div class="card bluecard">
+        <h3><span class="icon-dot blue">↗</span>Exportar y compartir</h3>
+        <ul class="small mb0">
+          <li><b>📥 CSV / Reporte CSV:</b> descarga las ventas del periodo con sus totales, comisiones, taxi, utilidad y método de pago.</li>
+          <li><b>📄 PDF:</b> genera un reporte ejecutivo con resumen, rankings de productos y marcas, vendedores/comisiones, detalle de ventas, inventario relevante y gastos.</li>
+          <li><b>💬 WhatsApp:</b> comparte un resumen de texto del periodo: total de ventas, número de operaciones, comisiones de vendedores y sucursal.</li>
+          <li>Los archivos exportados son para análisis o respaldo; no se reimportan automáticamente al sistema.</li>
+        </ul>
+      </div>
+    </div>
+    <h3 class="mt3">Qué indicadores puedes leer</h3>
+    <table>
+      <thead><tr><th style="width:43mm">Indicador</th><th>Interpretación</th></tr></thead>
+      <tbody>
+        <tr><td><b>Total Ventas</b></td><td>Suma de ventas no canceladas del periodo. Incluye ventas de contado y ventas ya liquidadas de apartados.</td></tr>
+        <tr><td><b>Ticket Promedio</b></td><td>Total de ventas entre número de operaciones. Las piezas vendidas suman cantidades de productos.</td></tr>
+        <tr><td><b>Utilidad / Margen</b></td><td>Utilidad registrada por venta (precio de venta menos costo, comisiones, taxi y cargos trasladados) y su porcentaje sobre ventas.</td></tr>
+        <tr><td><b>Mejor día</b></td><td>Día del periodo con mayor monto vendido.</td></tr>
+        <tr><td><b>Productos y marcas más vendidos</b></td><td>Ranking por piezas y monto. La tabla de productos muestra además el stock actual en la sucursal filtrada y una insignia AGOTADO/BAJO/OK.</td></tr>
+        <tr><td><b>Servicios más vendidos</b></td><td>Cuántas veces se cobró cada servicio y cuánto ingresó.</td></tr>
+        <tr><td><b>Inventario en alerta</b></td><td>Productos vendidos en el periodo cuyo stock actual es bajo o cero. Útil para reabastecer.</td></tr>
+        <tr><td><b>Análisis automático</b></td><td>Texto que resume producto estrella, marca dominante, mejor día, vendedor con mayor volumen, método de pago dominante, margen y alertas.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout info"><strong>Ventas canceladas</strong>No se incluyen en totales, rankings, utilidad ni reportes exportados. Sí quedan visibles en el Historial con su estado y motivo para auditoría.</div>
+    <div class="callout tip"><strong>Reportes locales vs. nube</strong>El reporte se calcula con la base local del dispositivo que lo genera. La matriz debe estar sincronizada (☁️ Al día) para incluir lo más reciente de todas las tiendas. Una tienda puede consultar sus propios reportes aunque esté sin internet; solo verá su información local.</div>
+    <div class="callout dark"><strong>Tablero diario sugerido</strong>1) Dashboard de la mañana: ventas de ayer y del mes. 2) Inventario global: agotados y negativos. 3) Reporte semanal por sucursal y vendedor. 4) Exportar PDF mensual para dirección. 5) Revisar apartados activos con saldo vencido.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">16</span></div>
+</section>
+
+<!-- ══════════════ 17 · CONFIGURACIÓN, USUARIOS Y SEGURIDAD ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>07 · Configuración, usuarios y seguridad</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 07 · Administración</div>
+    <h2>Configuración, usuarios y respaldos</h2>
+    <p class="lead">La sección <b>Configuración</b> solo está visible para usuarios con rol administrador. Ahí se ajustan datos generales, catálogos auxiliares, usuarios locales, métodos de pago, respaldo y la tarjeta de nube.</p>
+    <div class="grid2">
+      <div class="card goldline">
+        <h3><span class="icon-dot">⚙</span>Pestañas de Configuración</h3>
+        <table class="compact mb0">
+          <thead><tr><th>Pestaña</th><th>Para qué sirve</th></tr></thead>
+          <tbody>
+            <tr><td><b>General</b></td><td>Nombre de la empresa, logo (id de imagen de Drive o URL), porcentaje de comisión de vendedores, URL base de fotos de rines.</td></tr>
+            <tr><td><b>Sucursales</b></td><td>Alta de sucursales con id y nombre. No se puede eliminar una sucursal con inventario, ventas, gastos, apartados o usuarios asociados.</td></tr>
+            <tr><td><b>Vendedores / Proveedores</b></td><td>Listas que alimentan los selectores de venta, compras y filtros de reportes.</td></tr>
+            <tr><td><b>Servicios</b></td><td>Nombre, costo, precio y descripción de servicios de taller. Se usan en Punto de Venta.</td></tr>
+            <tr><td><b>Métodos de Pago</b></td><td>Nombre y factor de comisión (por ejemplo 1.04 = 4% adicional). Se usan en ventas y apartados.</td></tr>
+            <tr><td><b>Usuarios</b></td><td>Usuarios locales con PIN de 4 dígitos, rol admin/usuario y sucursal asignada.</td></tr>
+            <tr><td><b>Datos</b></td><td>Respaldo JSON completo, restaurar, limpiar historial antiguo, exportar JSON de sucursal e importar fusión (modo legado) y tarjeta de nube.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card bluecard">
+        <h3><span class="icon-dot blue">👥</span>Usuarios locales vs. usuarios de nube</h3>
+        <p class="small"><b>Locales (PIN):</b> se crean en Configuración → Usuarios. Sirven para desbloquear la app y operar sin internet en ese dispositivo. Pueden ser administrador o usuario; si son usuario se les asigna una sucursal. El PIN es único y de 4 dígitos.</p>
+        <p class="small"><b>De nube (Supabase Auth):</b> se crean en Supabase → Authentication → Users → Add user → Create new user con Auto Confirm User. Su correo/contraseña sirven para iniciar sesión en la nube. El rol y la sucursal se asignan en el perfil (tabla <span class="chip">profiles</span>).</p>
+        <p class="small mb0">Un administrador puede ver todas las sucursales. Un usuario con <span class="chip">branch_id = s2</span> solo puede leer y sincronizar la sucursal s2; el servidor lo impone con RLS.</p>
+      </div>
+    </div>
+    <div class="callout info"><strong>Perfiles de nube: asignar sucursal o promover administrador (SQL)</strong>En Supabase → SQL Editor. Sustituye correo y sucursal. Los id de sucursal son los mismos que ves en la app; puedes consultarlos con <span class="chip">select id, name from public.branches;</span>. El trigger crea el perfil automáticamente al dar de alta el usuario, pero si el usuario existía antes de la migración hay que crearlo con el INSERT de la migración (backfill).<br><span class="chip">update public.profiles set role='admin', full_name='Administrador Matriz' where lower(email)=lower('admin@empresa.com');</span><br><span class="chip">update public.profiles set role='usuario', branch_id='s2', full_name='Encargado Norte' where lower(email)=lower('norte@empresa.com');</span></div>
+    <div class="grid2 mt3">
+      <div class="card greencard">
+        <h3><span class="icon-dot green">⬇</span>Respaldos</h3>
+        <p class="small"><b>Descargar JSON Completo:</b> exporta toda la base local del dispositivo. Guárdalo periódicamente y antes de actualizar, cargar CSV masivo o cambiar de equipo.</p>
+        <p class="small"><b>Restaurar JSON Completo:</b> reemplaza todos los datos locales actuales. Pide confirmación; la sesión de nube es independiente y se conserva. Úsalo con cuidado.</p>
+        <p class="small mb0"><b>Supabase:</b> es el respaldo central de los datos sincronizados. La app no reemplaza las copias de seguridad del proyecto Supabase; revisa su política de backups.</p>
+      </div>
+      <div class="card redcard">
+        <h3><span class="icon-dot red">🔒</span>Seguridad</h3>
+        <ul class="small mb0">
+          <li>No compartas tu contraseña de Supabase ni tu PIN. No los escribas en este manual ni en archivos públicos.</li>
+          <li>La <b>publishable key</b> de Supabase es pública por diseño; no da acceso a datos sin sesión y RLS. Nunca pegues en la app, código o chat la <b>service_role key</b> ni la contraseña de la base de datos.</li>
+          <li>Usa contraseñas robustas para los usuarios de nube y cierra sesión en equipos compartidos.</li>
+          <li>Un usuario de sucursal no debe tener rol admin. Así se respeta el aislamiento entre tiendas.</li>
+          <li>Si sospechas acceso indebido, cambia la contraseña en Supabase Auth, desactiva el perfil y revisa la bitácora.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout warn"><strong>Nube: acciones delicadas</strong>«Sembrar nube desde esta matriz» fija saldos absolutos y solo debe usarse una vez, al inicio, desde la matriz. «Descargar estado de la nube» reemplaza los datos locales de la matriz o de un dispositivo de tienda (para admin se usa en un dispositivo nuevo o tras respaldar). No las uses como sincronización cotidiana: la sincronización normal es <b>Sincronizar ahora</b> o automática.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">17</span></div>
+</section>
+
+<!-- ══════════════ 18 · SYNC Y TROUBLESHOOTING ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>08 · Sincronización y problemas frecuentes</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 08 · Soporte operativo</div>
+    <h2>Cuando algo no se sincroniza</h2>
+    <p class="lead">La mayoría de los avisos se resuelven en la misma pantalla. Antes de alarmarte, revisa el indicador de la barra superior, el mensaje exacto y si el dispositivo tiene internet.</p>
+    <table class="compact">
+      <thead><tr><th style="width:55mm">Lo que ves</th><th>Causa probable</th><th>Solución</th></tr></thead>
+      <tbody>
+        <tr><td><b>“Tu usuario no tiene perfil en la nube”</b></td><td>El usuario existe en Auth pero no hay fila en <span class="chip">profiles</span> (se creó antes del trigger o el trigger no estaba).</td><td>Administrador: ejecutar el backfill de la migración o insertar/actualizar el perfil con el correo correcto. Luego reintentar el inicio de sesión.</td></tr>
+        <tr><td><b>“Tu usuario está desactivado” / Permiso denegado</b></td><td>Perfil con <span class="chip">active=false</span> o rol/sucursal incorrectos.</td><td>Revisar en Supabase → Table Editor → profiles. Reactivar o corregir branch_id/role. Si es usuario de otra sucursal, no puede tocar esta.</td></tr>
+        <tr><td><b>“Sesión de nube expiró” / Error de sync</b></td><td>Token vencido, contraseña cambiada o falta de conexión.</td><td>Pulsa el indicador para reintentar. Si pide iniciar sesión, ve a Configuración → Datos → Nube (matriz) o cierra sesión y vuelve a entrar con correo/contraseña. La sesión se refresca sola si hay internet.</td></tr>
+        <tr><td><b>Indicador “Sin internet”</b></td><td>El dispositivo no tiene conectividad.</td><td>Puedes seguir trabajando. Al recuperar señal se sincroniza solo; si no, pulsa el indicador. Evita borrar datos del navegador.</td></tr>
+        <tr><td><b>La venta de una tienda no aparece en la matriz</b></td><td>La tienda está offline, no tiene sesión de nube, o la matriz aún no sincroniza.</td><td>En la tienda revisar indicador y que la venta tenga estado OK. Esperar 30 s o pulsar el indicador en ambos. Confirmar que la tienda y la matriz usan la misma URL oficial.</td></tr>
+        <tr><td><b>No aparece un producto en Punto de Venta</b></td><td>Está agotado (pz ≤ 0) en tu sucursal, no existe en tu catálogo local o está en otra sucursal.</td><td>Buscar en Inv. Sucursal. Si está agotado, registrar la entrada/traspaso que corresponda. Verificar que el catálogo esté actualizado en el dispositivo.</td></tr>
+        <tr><td><b>Stock negativo</b></td><td>Se vendió más de lo registrado o falta una compra/entrada/traspaso; también puede ser una venta en tránsito de otra tienda.</td><td>Revisar el kardex de la sucursal. Registrar el movimiento faltante o un ajuste documentado. No borrar productos ni eventos para “arreglarlo”.</td></tr>
+        <tr><td><b>No cuadra el efectivo o el total</b></td><td>Gastos faltantes, taxi no capturado, venta cancelada, pago dividido o corte del día equivocado.</td><td>Revisar Corte de Caja: ventas del día, gastos, taxis y desglose por método. Confirmar que no haya ventas de otro día. Reabrir solo si es estrictamente necesario (admin).</td></tr>
+        <tr><td><b>Corte cerrado y necesito capturar hoy</b></td><td>Se cerró el corte de la fecha/sucursal actual.</td><td>Administrador: Corte de Caja → Cortes Cerrados → 🔓 Reabrir (pide PIN admin). Luego corregir y volver a cerrar.</td></tr>
+        <tr><td><b>Almacenamiento lleno</b></td><td>El navegador alcanzó su límite de localStorage.</td><td>Descargar respaldo JSON, limpiar historial antiguo desde Configuración → Datos o usar navegador con más espacio. No borrar datos sin respaldo.</td></tr>
+        <tr><td><b>No se puede exportar CSV/PDF</b></td><td>El navegador bloqueó la descarga o falta conexión a los CDN de librerías.</td><td>Permitir descargas en el navegador, reintentar. Para PDF la app usa jsPDF desde CDN: si no carga, usar CSV o restablecer conexión.</td></tr>
+        <tr><td><b>Error al restaurar un JSON</b></td><td>El archivo no es un respaldo de Peters Wheels o está incompleto.</td><td>Usar «Descargar JSON Completo» del mismo sistema. No editar el archivo a mano. La restauración reemplaza datos, no la sesión de nube.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout info"><strong>Qué enviar al soporte técnico si persiste</strong>Describe: 1) usuario y sucursal afectados; 2) hora aproximada; 3) qué muestra el indicador de nube y el mensaje exacto (captura de pantalla); 4) si ocurrió con o sin internet; 5) si acabas de actualizar/cambiar dispositivo. <b>Nunca envíes tu contraseña ni tu PIN.</b></div>
+    <div class="callout dark"><strong>Recuerda</strong>Los datos locales de cada dispositivo son la primera línea de respaldo. La sincronización con Supabase protege contra pérdida del dispositivo solo si los cambios ya se enviaron (indicador ☁️ Al día). Por eso, antes de cambiar de equipo o borrar el navegador, asegúrate de estar al día y descarga un JSON.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">18</span></div>
+</section>
+
+<!-- ══════════════ 19 · PREGUNTAS FRECUENTES ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>09 · Preguntas frecuentes</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 09</div>
+    <h2>Preguntas frecuentes</h2>
+    <p class="lead">Respuestas cortas a las dudas más comunes del equipo de tienda y de la matriz.</p>
+    <div class="grid2">
+      <div>
+        <div class="card mb3"><h4>¿La matriz tiene que aprobar cada venta?</h4><p class="small mb0">No. Las ventas y movimientos se aplican automáticamente. La matriz los recibe para supervisión y corrección posterior. Un flujo de aprobación previa para operaciones sensibles queda como mejora futura, no está activo hoy.</p></div>
+        <div class="card mb3"><h4>¿Cuánto tarda en verse un cambio?</h4><p class="small mb0">En el dispositivo que lo captura es inmediato. En los demás, la sincronización automática ocurre aproximadamente cada 30 segundos, al recuperar internet, al enfocar la app o al pulsar el indicador ☁️. Si el dispositivo está sin internet, se verá cuando se conecte.</p></div>
+        <div class="card mb3"><h4>¿Puedo vender sin internet?</h4><p class="small mb0">Sí. La app guarda todo localmente. Si recargas la página sin conexión, entra con «☁️ Entrar sin conexión como…» usando una sesión de nube que ya hayas iniciado antes en ese dispositivo. Al volver internet se sincroniza.</p></div>
+        <div class="card mb3"><h4>¿Necesito exportar JSON cada día?</h4><p class="small mb0">No en modo nube. La sincronización es automática. El JSON de sucursal sirve como respaldo manual o para una tienda que aún opera desconectada; el respaldo completo JSON conviene descargarlo periódicamente.</p></div>
+        <div class="card"><h4>¿Qué pasa si dos tiendas venden la última pieza sin internet?</h4><p class="small mb0">Cada venta se registra en su tienda y ninguna se pierde. El sistema no reserva stock entre dispositivos desconectados; al sincronizar pueden aparecer saldos negativos. La matriz debe revisar y ajustar. Durante el piloto usa un solo dispositivo por sucursal.</p></div>
+      </div>
+      <div>
+        <div class="card mb3"><h4>¿Cómo se descuenta un apartado?</h4><p class="small mb0">Al crearlo se descuentan las piezas (reserva). Los abonos no cambian inventario. Al liquidarlo se crea la venta formal con el total, pero no se descuenta otra vez. Si se cancela estando activo, se devuelven las piezas una sola vez.</p></div>
+        <div class="card mb3"><h4>¿Por qué veo stock negativo?</h4><p class="small mb0">Porque se registraron más salidas que entradas: falta una compra, una entrada de traspaso, o se vendió antes de recibir la mercancía. Es información valiosa: revisa el kardex y registra el movimiento faltante. El sistema no lo esconde recortando a cero.</p></div>
+        <div class="card mb3"><h4>¿Cómo corrijo una venta de una tienda?</h4><p class="small mb0">En el dispositivo de la tienda que la hizo, con un usuario autorizado. La venta copiada en la matriz es de solo lectura; no se cancela desde ahí. Al sincronizar, la matriz recibe la cancelación, el motivo y el reverso de inventario.</p></div>
+        <div class="card mb3"><h4>¿Los usuarios con PIN se comparten entre dispositivos?</h4><p class="small mb0">No. Los usuarios locales y sus PIN viven en la base local de cada dispositivo. Los usuarios de nube viven en Supabase Auth y se usan para sincronizar y aplicar permisos. Configura ambos según el caso.</p></div>
+        <div class="card"><h4>¿Dónde está mi información si pierdo el dispositivo?</h4><p class="small mb0">En Supabase, siempre que el dispositivo haya sincronizado (indicador Al día). En un dispositivo nuevo inicia sesión con el usuario de nube de la sucursal: descargará el estado central de su tienda. Si había cambios sin sincronizar, se perderán con el dispositivo; por eso se recomienda respaldo JSON y revisar el indicador.</p></div>
+      </div>
+    </div>
+    <div class="callout tip mt3"><strong>Regla de oro</strong>Ante cualquier duda con inventario o dinero: primero <b>no borres información</b>; revisa el kardex y el historial, guarda evidencia (captura) y consulta al administrador. La trazabilidad es tu red de seguridad.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">19</span></div>
+</section>
+
+<!-- ══════════════ 20 · BUENAS PRÁCTICAS ══════════════ -->
+<section class="page cream">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>10 · Buenas prácticas y listas de verificación</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 10</div>
+    <h2>Disciplina operativa que evita problemas</h2>
+    <p class="lead">El sistema es una herramienta; los resultados dependen de capturar a tiempo y revisar con método. Estas listas están pensadas para imprimirse y tenerse a la vista.</p>
+    <div class="grid2">
+      <div class="card goldline">
+        <h3><span class="icon-dot">🏪</span>Checklist diario de la SUCURSAL</h3>
+        <ul class="checklist mt2">
+          <li>Entrar con usuario de nube y confirmar el indicador ☁️.</li>
+          <li>Verificar inventario disponible al abrir; revisar bajos/agotados.</li>
+          <li>Registrar cada venta en el momento y con la forma de pago real.</li>
+          <li>Si entra mercancía o hay traspaso, registrar el movimiento o confirmar que llegó en el sistema.</li>
+          <li>Registrar todos los gastos del día con su comprobante/nota.</li>
+          <li>Dar seguimiento a apartados activos y registrar abonos.</li>
+          <li>Antes de cerrar: revisar ventas, gastos, taxis y métodos de pago.</li>
+          <li>Cerrar el corte de la fecha y confirmar indicador ☁️ Al día.</li>
+        </ul>
+      </div>
+      <div class="card bluecard">
+        <h3><span class="icon-dot blue">🏢</span>Checklist diario de la MATRIZ</h3>
+        <ul class="checklist mt2">
+          <li>Entrar y confirmar indicador ☁️ Al día.</li>
+          <li>Revisar saldos negativos y productos agotados.</li>
+          <li>Revisar ventas, gastos y cortes del día anterior.</li>
+          <li>Atender dudas de inventario/ventas de las tiendas.</li>
+          <li>Registrar compras, entradas y traspasos con referencia.</li>
+          <li>Confirmar que las tiendas estén sincronizando (no desaparecen ventas).</li>
+          <li>Revisar reportes del día y exportar si se requiere.</li>
+          <li>Descargar respaldo JSON completo periódicamente.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="grid2 mt3">
+      <div class="card greencard">
+        <h3><span class="icon-dot green">7</span>Revisión semanal / mensual</h3>
+        <ul class="checklist mt2 mb0">
+          <li><b>Semanal:</b> revisar apartados activos con saldo y antigüedad.</li>
+          <li><b>Semanal:</b> revisar mermas, salidas internas y ajustes; documentar motivos.</li>
+          <li><b>Mensual:</b> conciliación física de al menos los productos de mayor valor o rotación.</li>
+          <li><b>Mensual:</b> revisar usuarios activos en Supabase y locales; desactivar bajas.</li>
+          <li><b>Mensual:</b> comprobar respaldo JSON y política de backups de Supabase.</li>
+          <li><b>Cuando cambien precios/catálogo:</b> coordinarlo con las tiendas para que actualicen su catálogo local.</li>
+        </ul>
+      </div>
+      <div class="card redcard">
+        <h3><span class="icon-dot red">⚠</span>Errores que debes evitar</h3>
+        <ul class="mt2 mb0 small">
+          <li><b>Borrar</b> productos o ventas para “cuadrar” el inventario.</li>
+          <li><b>Reemplazar todo</b> el inventario desde un CSV sin respaldo.</li>
+          <li><b>Registrar una entrada manual</b> por un traspaso que ya llega automáticamente.</li>
+          <li><b>Compartir el usuario de nube</b> entre varios dispositivos o personas.</li>
+          <li><b>Trabajar sin internet en dos dispositivos</b> de la misma sucursal.</li>
+          <li><b>Cerrar el corte</b> antes de capturar todos los gastos y ventas del día.</li>
+          <li><b>Sembrar la nube</b> desde una tienda o repetidamente desde la matriz.</li>
+          <li><b>Ignorar</b> un stock negativo o un Error de sync al final del día.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout info mt3"><strong>Semáforo de inventario para tienda y matriz</strong><span class="badge green">OK</span> más de 2 piezas · <span class="badge gold">BAJO</span> 1–2 piezas · <span class="badge red">AGOTADO</span> 0 piezas · <span class="badge red">NEGATIVO</span> menos de 0: revisar urgentemente con la matriz. El semáforo es una guía; ajusta los umbrales según rotación real de cada producto.</div>
+    <div class="callout dark"><strong>Cultura de datos</strong>Cada venta cuenta una historia: qué se vendió, a qué precio, a quién y por qué medio de pago. Capturar bien permite mejores decisiones de compra, precios y comisiones. El sistema hace los cálculos; el equipo hace que los datos sean confiables.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">20</span></div>
+</section>
+
+<!-- ══════════════ 21 · GLOSARIO ══════════════ -->
+<section class="page">
+  <div class="page-head"><div class="brand"><span>PW</span> · PETERS WHEELS</div><div>11 · Glosario</div></div>
+  <div class="content">
+    <div class="eyebrow">Sección 11 · Referencia</div>
+    <h2>Glosario de términos</h2>
+    <p class="lead">Lenguaje común para entender el sistema y comunicarte con soporte.</p>
+    <table>
+      <thead><tr><th style="width:41mm">Término</th><th>Significado</th></tr></thead>
+      <tbody>
+        <tr><td><b>Kardex</b></td><td>Registro cronológico e inmutable de todos los movimientos de inventario de un producto en una sucursal. Explica el saldo actual a partir de la apertura y los eventos.</td></tr>
+        <tr><td><b>Evento de inventario</b></td><td>Un movimiento individual con id único, fecha/hora, tipo, producto, sucursal y cantidad firmada (+ entra / − sale). Ejemplos: venta, entrada, salida, apartado, traspaso, devolución, ajuste, conciliación.</td></tr>
+        <tr><td><b>Idempotencia</b></td><td>Propiedad que garantiza que aplicar dos veces el mismo evento/documento no duplica su efecto. Se logra con ids únicos; es esencial al reintentar sincronizaciones.</td></tr>
+        <tr><td><b>Saldo materializado</b></td><td>Cantidad actual de un producto en una sucursal (campo Pz). Se mantiene sumando los eventos; nunca se recorta silenciosamente a cero.</td></tr>
+        <tr><td><b>Stock negativo</b></td><td>Saldo menor que cero. Significa que se registraron más salidas que entradas; es visible para revisión y se compensa con entradas/ajustes, no se oculta.</td></tr>
+        <tr><td><b>Outbox / pendientes</b></td><td>Eventos o documentos locales que todavía no se han confirmado en la nube. Quedan pendientes cuando no hay internet o falla la sesión.</td></tr>
+        <tr><td><b>Sincronización incremental</b></td><td>Subir solo lo nuevo/modificado y bajar solo lo posterior al último punto de sincronización (server_seq), no todo cada vez.</td></tr>
+        <tr><td><b>Supabase</b></td><td>Plataforma en la nube con PostgreSQL, autenticación y API REST/RPC usada como servidor central. No es visible directamente para el usuario final.</td></tr>
+        <tr><td><b>RLS (Row Level Security)</b></td><td>Reglas de seguridad a nivel de fila en PostgreSQL. Garantiza que una sucursal solo pueda leer/escribir sus propios datos y que solo un administrador siembre catálogo/saldos.</td></tr>
+        <tr><td><b>RPC</b></td><td>Función remota de la base de datos. Las operaciones de escritura de la app llaman a funciones seguras como <span class="chip">pw_push_events</span>, que validan permisos y actualizan saldos en una transacción.</td></tr>
+        <tr><td><b>Semilla / sembrar nube</b></td><td>Primera carga de la matriz a la nube: publica sucursales, catálogo, kardex/documentos existentes y fija saldos iniciales. Solo se hace una vez.</td></tr>
+        <tr><td><b>Snapshot / bootstrap</b></td><td>Descarga inicial de un dispositivo nuevo: catálogo, saldos y documentos vigentes de su sucursal, con el cursor de sincronización actualizado.</td></tr>
+        <tr><td><b>Apartado</b></td><td>Reserva de productos con anticipo. Descuenta inventario al crearse. Los abonos reducen el saldo; al liquidar se convierte en venta formal.</td></tr>
+        <tr><td><b>Liquidación de apartado</b></td><td>Pago que lleva el saldo a cero y genera la venta formal. No vuelve a descontar inventario. En reportes de caja se separa para no contar dos veces el ingreso.</td></tr>
+        <tr><td><b>Corte de caja</b></td><td>Cierre diario de una sucursal que congela ventas/esos datos, calcula totales por método y efectivo a entregar, y bloquea nuevas capturas de esa fecha.</td></tr>
+        <tr><td><b>Traspaso</b></td><td>Movimiento de inventario entre sucursales. Genera dos eventos pareados: salida en origen y entrada en destino, con id de traspaso común.</td></tr>
+        <tr><td><b>Conciliación</b></td><td>Ajuste generado al comparar el inventario calculado por eventos contra el inventario final reportado por una sucursal en una importación JSON. En modo nube no es necesaria para la operación diaria.</td></tr>
+        <tr><td><b>Local-first</b></td><td>Arquitectura donde el dispositivo puede operar completo sin conexión y sincroniza cuando es posible. La nube consolida, no es requisito para cobrar.</td></tr>
+        <tr><td><b>Publishable key / anon key</b></td><td>Llave pública de Supabase usada por el cliente. No es un secreto y no permite saltarse RLS. No confundir con service_role (secreta, nunca en el frontend).</td></tr>
+      </tbody>
+    </table>
+    <div class="callout tip"><strong>¿Necesitas más detalle técnico?</strong>La guía de operación de la nube y la migración están en <span class="chip">supabase/README.md</span> del repositorio. El informe de simulación con 1 matriz y 4 tiendas está en <span class="chip">docs/simulacion-4-sucursales.md</span>.</div>
+  </div>
+  <div class="page-foot"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num">21</span></div>
+</section>
+
+<!-- ══════════════ 22 · CHULETA RÁPIDA ══════════════ -->
+<section class="page dark">
+  <div class="page-head" style="border-color:#40505d"><div class="brand" style="color:#fff"><span>PW</span> · PETERS WHEELS</div><div style="color:#b9c6d1">Chuleta rápida de bolsillo</div></div>
+  <div class="content">
+    <div class="eyebrow" style="color:#d9ab56">Para imprimir y tener a la vista</div>
+    <h2 style="color:#fff;font-size:24pt">En 6 pasos</h2>
+    <div class="grid2">
+      <div style="background:#1c2c39;border:1px solid #334756;border-radius:3mm;padding:5mm">
+        <div class="tag">🏪 Sucursal</div>
+        <h3 style="color:#fff;margin-top:3mm">Tu día en la tienda</h3>
+        <ol class="steps mt3" style="color:#dbe4ec">
+          <li><b style="color:#f0d393">Entra</b> con tu usuario de nube. Sin internet: «Entrar sin conexión como…».</li>
+          <li><b style="color:#f0d393">Vende</b> en Punto de Venta. Revisa que el pago coincida con el total.</li>
+          <li><b style="color:#f0d393">Aparta</b> desde la venta; abona o liquida en la pestaña Apartados.</li>
+          <li><b style="color:#f0d393">Registra</b> gastos y movimientos que te permita tu rol.</li>
+          <li><b style="color:#f0d393">Cierra</b> Corte de Caja después de revisar ventas, gastos y taxis.</li>
+          <li><b style="color:#f0d393">Confirma</b> que el indicador quede en ☁️ Al día.</li>
+        </ol>
+        <div style="border-top:1px solid #3c5060;margin-top:4mm;padding-top:3mm;font-size:8.3pt;color:#b7c5d1">Sin internet: puedes seguir vendiendo. No borres datos del navegador. Un solo dispositivo principal por tienda.</div>
+      </div>
+      <div style="background:#1c2c39;border:1px solid #334756;border-radius:3mm;padding:5mm">
+        <div class="tag">🏢 Matriz</div>
+        <h3 style="color:#fff;margin-top:3mm">Tu día en la administración</h3>
+        <ol class="steps mt3" style="color:#dbe4ec">
+          <li><b style="color:#f0d393">Entra</b> como administrador y confirma ☁️ Al día.</li>
+          <li><b style="color:#f0d393">Revisa</b> Dashboard, inventario global y saldos negativos.</li>
+          <li><b style="color:#f0d393">Registra</b> compras, salidas y traspasos con referencia.</li>
+          <li><b style="color:#f0d393">Observa</b> ventas, gastos, apartados y cortes de las tiendas.</li>
+          <li><b style="color:#f0d393">Corrige</b> en la tienda de origen; no canceles copias importadas.</li>
+          <li><b style="color:#f0d393">Respalda</b> y exporta reportes cuando se necesiten.</li>
+        </ol>
+        <div style="border-top:1px solid #3c5060;margin-top:4mm;padding-top:3mm;font-size:8.3pt;color:#b7c5d1">No hay aprobación previa: los movimientos se aplican automáticamente. La matriz supervisa y corrige.</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1.1fr .9fr;gap:5mm;margin-top:5mm">
+      <div>
+        <h3 style="color:#e7c47d">Recordatorio visual</h3>
+        <table class="compact" style="color:#dbe4ec;font-size:8pt">
+          <tbody>
+            <tr><td style="color:#f4d38e;border-color:#334756"><b>☁️ Al día</b></td><td style="color:#c6d2dc;border-color:#334756">Todo sincronizado. Seguro para cerrar.</td></tr>
+            <tr><td style="color:#f4d38e;border-color:#334756"><b>☁️ Pendiente / Sin internet</b></td><td style="color:#c6d2dc;border-color:#334756">Sigue trabajando; se enviará al volver la señal.</td></tr>
+            <tr><td style="color:#f4d38e;border-color:#334756"><b>☁️ Error de sync</b></td><td style="color:#c6d2dc;border-color:#334756">Pulsa el indicador, revisa el mensaje, reintenta.</td></tr>
+            <tr><td style="color:#f4d38e;border-color:#334756"><b>Stock negativo</b></td><td style="color:#c6d2dc;border-color:#334756">No se borra: se investiga en el kardex y se corrige con movimiento.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="background:#f0c36c;color:#14212b;border-radius:3mm;padding:4.5mm 5mm">
+        <div style="font-size:7pt;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#6d4b15;margin-bottom:1.5mm">Soporte y escalamiento</div>
+        <div style="font-size:10.5pt;font-weight:700;margin-bottom:2.5mm">Si algo no cuadra:</div>
+        <div style="font-size:8.8pt;line-height:1.55">1. No borres datos ni ventas.<br>2. Guarda una captura del mensaje.<br>3. Anota usuario, sucursal y hora.<br>4. Avisa al administrador de la matriz.</div>
+        <div style="border-top:1px solid rgba(20,33,43,.25);margin-top:3mm;padding-top:2mm;font-size:8pt"><b>Administrador:</b> ____________________<br><b>Teléfono / WhatsApp:</b> ______________</div>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;border-top:1px solid #40505d;padding-top:3mm;display:flex;justify-content:space-between;align-items:center;font-size:7.6pt;color:#9eb0c0">
+      <span><b style="color:#d9ab56">Peters Wheels</b> · Sistema de Gestión · Manual de Usuario · Edición diciembre 2026</span>
+      <span>La nube consolida. La tienda siempre puede vender.</span>
+    </div>
+  </div>
+  <div class="page-foot" style="border-color:#334756;color:#8fa2b3"><span>Peters Wheels · Manual de Usuario · Edición diciembre 2026</span><span class="page-num" style="background:#d1a047;color:#14212b">22</span></div>
+</section>
+
+<!-- Fin del manual -->
+<pre id="__layout_report" style="display:none"></pre>
+<script>
+(function(){function check(){var out=[];document.querySelectorAll('.page').forEach(function(p,i){var c=p.querySelector('.content');if(c){if(c.scrollHeight>c.clientHeight+1||c.scrollWidth>c.clientWidth+1){out.push('PAGE '+(i+1)+' OVERFLOW scroll='+c.scrollHeight+'/'+c.clientHeight+' width='+c.scrollWidth+'/'+c.clientWidth);}}var pr=p.getBoundingClientRect();if(pr.height>1123.2||pr.width>795){out.push('PAGE '+(i+1)+' SIZE '+pr.width+'x'+pr.height);}});var d=document.getElementById('__layout_report');if(d)d.textContent=out.join('\n')||'OK';}window.addEventListener('load',check);if(document.readyState==='complete')check();})();
+</script>
+</body>
+</html>
