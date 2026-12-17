@@ -93,6 +93,7 @@ Archivos:
 - `pw-cloud.js` / `pw-config.js` — autenticación Supabase y sincronización offline-first.
 - `supabase/` — migración SQL y guía de operación de la nube.
 - `scripts/simular-red.js` — simulación reproducible 1 matriz + 4 sucursales (informe en [`docs/simulacion-4-sucursales.md`](docs/simulacion-4-sucursales.md)).
+- `docs/Manual_Usuario_Peters_Wheels.pdf` — Manual de Usuario ilustrado (22 páginas). Fuente editable en [`docs/manual/manual-usuario.html`](docs/manual/manual-usuario.html).
 - `tests/` — pruebas reproducibles.
 
 ## ¿Mejor seguir así o usar una base de datos?
