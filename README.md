@@ -74,13 +74,14 @@ En resumen: la matriz siembra la nube una vez; cada sucursal inicia sesión con 
 
 ```bash
 npm install          # instala jsdom (solo para pruebas)
-npm test             # 28 pruebas: 14 motor + 1 SQL real (PGlite/Postgres WASM) + 3 nube + 8 app + 2 UI nube
+npm test             # 29 pruebas: 14 motor + 1 SQL real (PGlite) + 3 nube + 8 app + 2 UI nube + 1 simulación de red
 # o directamente, sin el runner de npm:
 node tests/engine.test.js
 node tests/sql.test.js
 node tests/cloud.test.js
 node tests/app.test.js
 node tests/app-cloud.test.js
+node tests/simulation.test.js
 ```
 
 Las pruebas del motor cubren: orden cronológico, desorden de llegada, idempotencia, stock negativo transitorio, producto inexistente en negativo, venta/cancelación, liquidación de apartado, traspasos con ambas piernas, compatibilidad v1, conciliación y ida y vuelta sucursal→matriz. Las de aplicación cargan el `index.html` real en jsdom y ejercitan venta, sobreventa, cancelación/eliminación, apartado/liquidación, reportes, CSV de inventario, fusión v2 y la convivencia CSV + JSON.
@@ -91,6 +92,7 @@ Archivos:
 - `pw-engine.js` — motor puro de kardex e importación (también se usa desde Node en las pruebas).
 - `pw-cloud.js` / `pw-config.js` — autenticación Supabase y sincronización offline-first.
 - `supabase/` — migración SQL y guía de operación de la nube.
+- `scripts/simular-red.js` — simulación reproducible 1 matriz + 4 sucursales (informe en [`docs/simulacion-4-sucursales.md`](docs/simulacion-4-sucursales.md)).
 - `tests/` — pruebas reproducibles.
 
 ## ¿Mejor seguir así o usar una base de datos?

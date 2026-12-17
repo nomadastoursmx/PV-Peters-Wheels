@@ -99,6 +99,7 @@ En cada tienda, abre la app actualizada y en la pantalla de acceso pulsa **☁�
 `tests/fake-supabase.js` es un Supabase en memoria que aplica RLS y las RPC igual que la migración. Las pruebas cubren:
 
 - `tests/sql.test.js` ejecuta la migración real en PostgreSQL WASM (PGlite): trigger de perfiles, catálogo, saldos, idempotencia, transaccionalidad, RLS y permisos;
+- `scripts/simular-red.js` / `tests/simulation.test.js`: jornada completa de 1 matriz + 4 tiendas (2 offline), con compras, traspasos, cancelación y apartado; el informe generado está en `docs/simulacion-4-sucursales.md`;
 - login, refresh de token y logout;
 - siembra de la matriz con eventos propios e importados;
 - descarga snapshot de una sucursal;
